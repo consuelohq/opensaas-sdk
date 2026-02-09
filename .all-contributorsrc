@@ -1,0 +1,28 @@
+{
+  "projectName": "opensaas",
+  "projectOwner": "consuelohq",
+  "files": ["README.md"],
+  "contributors": [
+    {
+      "login": "kokayicobb",
+      "name": "Ko",
+      "avatar_url": "https://github.com/kokayicobb.png",
+      "profile": "https://github.com/kokayicobb",
+      "contributions": ["ideas", "business", "projectManagement"]
+    },
+    {
+      "login": "kiro-agent[bot]",
+      "name": "Kiro",
+      "avatar_url": "https://avatars.githubusercontent.com/in/1113919?v=4",
+      "profile": "https://github.com/apps/kiro-agent",
+      "contributions": ["code", "doc", "infra"]
+    },
+    {
+      "login": "linear[bot]",
+      "name": "Linear",
+      "avatar_url": "https://avatars.githubusercontent.com/in/20150?v=4",
+      "profile": "https://github.com/apps/linear",
+      "contributions": ["projectManagement"]
+    }
+  ]
+}

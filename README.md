@@ -53,6 +53,15 @@ npm install
 npx tsc --noEmit -p packages/<package>/tsconfig.json
 ```
 
+## Contributors
+
+<!-- ALL-CONTRIBUTORS-LIST:START -->
+| <img src="https://github.com/kokayicobb.png" width="60" alt="Ko"/> | <img src="https://img.icons8.com/fluency/96/bot.png" width="60" alt="Kiro"/> | <img src="https://img.icons8.com/fluency/96/task.png" width="60" alt="Linear Agent"/> |
+|:---:|:---:|:---:|
+| **[Ko](https://github.com/kokayicobb)** | **[Kiro](https://kiro.dev)** | **[Linear Agent](https://linear.app)** |
+| 💡 📋 | 💻 📖 🚇 | 📋 |
+<!-- ALL-CONTRIBUTORS-LIST:END -->
+
 ## License
 
 MIT

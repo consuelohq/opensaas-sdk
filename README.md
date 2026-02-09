@@ -56,9 +56,8 @@ npx tsc --noEmit -p packages/<package>/tsconfig.json
 ## Contributors
 
 <!-- ALL-CONTRIBUTORS-LIST:START -->
-| <img src="https://github.com/kokayicobb.png" width="60" alt="Ko"/> | <img src="https://img.icons8.com/fluency/96/bot.png" width="60" alt="Kiro"/> | <img src="https://img.icons8.com/fluency/96/task.png" width="60" alt="Linear Agent"/> |
+| <a href="https://github.com/kokayicobb"><img src="https://github.com/kokayicobb.png" width="60"/><br/><b>Ko</b></a> | <a href="https://github.com/apps/kiro-agent"><img src="https://avatars.githubusercontent.com/in/1113919?v=4" width="60"/><br/><b>kiro-agent[bot]</b></a> | <a href="https://github.com/apps/linear"><img src="https://avatars.githubusercontent.com/in/20150?v=4" width="60"/><br/><b>linear[bot]</b></a> |
 |:---:|:---:|:---:|
-| **[Ko](https://github.com/kokayicobb)** | **[Kiro](https://kiro.dev)** | **[Linear Agent](https://linear.app)** |
 | 💡 📋 | 💻 📖 🚇 | 📋 |
 <!-- ALL-CONTRIBUTORS-LIST:END -->
 

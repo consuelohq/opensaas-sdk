@@ -11,14 +11,14 @@
       "contributions": ["ideas", "business", "projectManagement"]
     },
     {
-      "login": "kiro-agent[bot]",
+      "login": "kiro-agent",
       "name": "Kiro",
       "avatar_url": "https://avatars.githubusercontent.com/in/1113919?v=4",
       "profile": "https://github.com/apps/kiro-agent",
       "contributions": ["code", "doc", "infra"]
     },
     {
-      "login": "linear[bot]",
+      "login": "linear",
       "name": "Linear",
       "avatar_url": "https://avatars.githubusercontent.com/in/20150?v=4",
       "profile": "https://github.com/apps/linear",

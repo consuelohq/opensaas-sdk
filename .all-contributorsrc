@@ -11,14 +11,14 @@
       "contributions": ["ideas", "business", "projectManagement"]
     },
     {
-      "login": "kiro-agent",
+      "login": "suelo-kiro[bot]",
       "name": "Kiro",
-      "avatar_url": "https://avatars.githubusercontent.com/in/1113919?v=4",
-      "profile": "https://github.com/apps/kiro-agent",
+      "avatar_url": "https://avatars.githubusercontent.com/in/2827865?v=4",
+      "profile": "https://github.com/apps/suelo-kiro",
       "contributions": ["code", "doc", "infra"]
     },
     {
-      "login": "linear",
+      "login": "linear[bot]",
       "name": "Linear",
       "avatar_url": "https://avatars.githubusercontent.com/in/20150?v=4",
       "profile": "https://github.com/apps/linear",

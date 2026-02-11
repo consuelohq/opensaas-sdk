@@ -8,6 +8,7 @@ import type {
   ProvisionNumberOptions,
   ProvisionResult,
 } from '../types.js';
+import type TwilioClient from 'twilio';
 
 const TERMINAL_STATUSES = ['completed', 'failed', 'busy', 'no-answer', 'canceled'];
 
@@ -21,7 +22,7 @@ const TERMINAL_STATUSES = ['completed', 'failed', 'busy', 'no-answer', 'canceled
  */
 export class TwilioProvider implements DialerProvider {
   readonly name = 'twilio';
-  private client: any;
+  private client: ReturnType<typeof TwilioClient> | null = null;
   private credentials: TwilioCredentials;
 
   constructor(credentials?: TwilioCredentials) {
@@ -34,7 +35,7 @@ export class TwilioProvider implements DialerProvider {
     };
   }
 
-  private async getClient(): Promise<any> {
+  private async getClient(): Promise<ReturnType<typeof TwilioClient>> {
     if (this.client) return this.client;
     const twilio = await import('twilio');
     this.client = twilio.default(this.credentials.accountSid, this.credentials.authToken);
@@ -63,8 +64,9 @@ export class TwilioProvider implements DialerProvider {
         fromNumber,
         selectionMethod: options.callerIdNumber ? 'manual' : 'system_default',
       };
-    } catch (err: any) {
-      return { success: false, error: err.message };
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : String(err);
+      return { success: false, error: message };
     }
   }
 
@@ -73,8 +75,9 @@ export class TwilioProvider implements DialerProvider {
       const client = await this.getClient();
       await client.calls(callSid).update({ status: 'completed' });
       return { success: true, callSid };
-    } catch (err: any) {
-      return { success: false, callSid, error: err.message };
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : String(err);
+      return { success: false, callSid, error: message };
     }
   }
 
@@ -145,8 +148,9 @@ export class TwilioProvider implements DialerProvider {
         sid: number.sid,
         areaCode: options.areaCode,
       };
-    } catch (err: any) {
-      return { success: false, error: err.message };
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : String(err);
+      return { success: false, error: message };
     }
   }
 

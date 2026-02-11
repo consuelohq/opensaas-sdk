@@ -1,5 +1,5 @@
 import type { AnalyticsConfig, Message, AnalyzeCallOptions, MetricsQuery, AggregateMetrics } from './types.js';
-import type { CallAnalytics, SentimentAnalysis, PerformanceMetrics } from './schemas/models.js';
+import type { CallAnalytics, SentimentAnalysis, PerformanceMetrics, KeyMoment } from './schemas/models.js';
 
 const ANALYTICS_PROMPT = (transcript: string) => `Analyze this sales call transcript and provide detailed analytics:
 
@@ -90,12 +90,15 @@ export class Analytics {
       user_id: options.userId ?? '',
       phone_number: options.phoneNumber ?? '',
       call_date: options.callDate ?? now.split('T')[0],
-      key_moments: ((data.key_moments as unknown[]) ?? []).map((m: any) => ({
-        timestamp: m.timestamp ?? '00:00',
-        type: m.type ?? 'other',
-        description: m.description ?? '',
-        transcript_snippet: m.transcript_snippet ?? '',
-      })),
+      key_moments: ((data.key_moments as unknown[]) ?? []).map((m): KeyMoment => {
+        const item = m as Record<string, unknown>;
+        return {
+          timestamp: (item.timestamp as string) ?? '00:00',
+          type: (item.type as string) ?? 'other',
+          description: (item.description as string) ?? '',
+          transcript_snippet: (item.transcript_snippet as string) ?? '',
+        };
+      }),
       sentiment_analysis: {
         customer_sentiment: (sentiment.customer_sentiment as string)?.toLowerCase() ?? 'neutral',
         engagement_level: (sentiment.engagement_level as string)?.toLowerCase() ?? 'medium',

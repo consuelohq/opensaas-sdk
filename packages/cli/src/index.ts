@@ -6,13 +6,14 @@ import { coachCommand } from './commands/coach.js';
 import { contactsCommand } from './commands/contacts.js';
 import { analyticsCommand } from './commands/analytics.js';
 import { statusCommand } from './commands/status.js';
+import './output.js'; // ensure global types are loaded
 
 const args = process.argv.slice(2);
 const flags = new Set(args.filter((a) => a.startsWith('--')));
 const positional = args.filter((a) => !a.startsWith('--'));
 
-if (flags.has('--json')) (globalThis as any).__consuelo_json = true;
-if (flags.has('--quiet')) (globalThis as any).__consuelo_quiet = true;
+if (flags.has('--json')) globalThis.__consuelo_json = true;
+if (flags.has('--quiet')) globalThis.__consuelo_quiet = true;
 
 const command = positional[0];
 

@@ -1,6 +1,7 @@
 import type { CoachingProvider } from './base.js';
 import type { SalesCoaching, CallAnalytics } from '../schemas/coaching.js';
 import type { CoachingConfig } from '../types.js';
+import type OpenAI from 'openai';
 
 /**
  * Groq-backed coaching provider.
@@ -10,7 +11,7 @@ import type { CoachingConfig } from '../types.js';
  */
 export class GroqProvider implements CoachingProvider {
   private config: CoachingConfig;
-  private client: any;
+  private client: OpenAI | null = null;
 
   constructor(config: CoachingConfig = {}) {
     this.config = {
@@ -34,26 +35,26 @@ export class GroqProvider implements CoachingProvider {
   async coach(prompt: string): Promise<SalesCoaching> {
     const client = await this.getClient();
     const res = await client.chat.completions.create({
-      model: this.config.model,
+      model: this.config.model!,
       messages: [{ role: 'user', content: prompt }],
       temperature: this.config.temperature,
       max_tokens: this.config.maxTokens,
       response_format: { type: 'json_object' },
     });
-    return JSON.parse(res.choices[0].message.content) as SalesCoaching;
+    return JSON.parse(res.choices[0].message.content ?? '{}') as SalesCoaching;
   }
 
   async analyze(transcript: string, meta: { callSid: string; userId: string; phoneNumber: string }): Promise<CallAnalytics> {
     const client = await this.getClient();
     const prompt = buildAnalyticsPrompt(transcript);
     const res = await client.chat.completions.create({
-      model: this.config.model,
+      model: this.config.model!,
       messages: [{ role: 'user', content: prompt }],
       temperature: 0.3,
       max_tokens: 1500,
       response_format: { type: 'json_object' },
     });
-    const data = JSON.parse(res.choices[0].message.content);
+    const data = JSON.parse(res.choices[0].message.content ?? '{}');
     return { ...data, call_sid: meta.callSid, user_id: meta.userId, phone_number: meta.phoneNumber, generated_at: new Date().toISOString() };
   }
 }

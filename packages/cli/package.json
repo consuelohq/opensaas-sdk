@@ -17,7 +17,8 @@
     "@consuelo/dialer": "*",
     "@consuelo/coaching": "*",
     "@consuelo/analytics": "*",
-    "@consuelo/contacts": "*"
+    "@consuelo/contacts": "*",
+    "commander": "^13.1.0"
   },
   "license": "MIT",
   "publishConfig": {

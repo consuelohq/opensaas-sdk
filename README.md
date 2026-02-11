@@ -14,6 +14,12 @@ Click the button above to deploy OpenSaaS to Railway. You'll be prompted for:
 
 Railway will automatically provision a PostgreSQL database.
 
+### Vercel
+
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https://github.com/consuelohq/opensaas&env=TWILIO_ACCOUNT_SID,TWILIO_AUTH_TOKEN,GROQ_API_KEY,DATABASE_URL)
+
+Note: Vercel is serverless — you'll need to provision your own PostgreSQL database (e.g., Neon, Supabase, or Railway Postgres).
+
 ### Self-Hosted (Docker)
 
 ```bash

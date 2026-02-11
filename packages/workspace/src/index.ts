@@ -199,3 +199,5 @@ CREATE TABLE IF NOT EXISTS dashboards (
   updated_at TEXT NOT NULL
 );
 `;
+
+export { MemoryWorkspaceStore } from './memory-store.js';

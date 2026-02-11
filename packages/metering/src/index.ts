@@ -147,3 +147,5 @@ export class Metering {
     return this.store.getBalance(userId);
   }
 }
+
+export { MemoryMeteringStore } from './memory-store.js';

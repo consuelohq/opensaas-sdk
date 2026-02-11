@@ -2,6 +2,27 @@
 
 Open-source sales infrastructure SDK. Extract of Consuelo's core platform into modular, composable packages.
 
+## Deploy
+
+### Railway (Recommended)
+
+[![Deploy on Railway](https://railway.app/button.svg)](https://railway.app/new/template?template=https://github.com/consuelohq/opensaas)
+
+Click the button above to deploy OpenSaaS to Railway. You'll be prompted for:
+- Twilio credentials (for dialer)
+- Groq API key (for AI coaching)
+
+Railway will automatically provision a PostgreSQL database.
+
+### Self-Hosted (Docker)
+
+```bash
+git clone https://github.com/consuelohq/opensaas.git
+cd opensaas
+cp .env.example .env  # Edit with your credentials
+docker-compose up -d
+```
+
 ## Packages
 
 | Package | Description |

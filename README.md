@@ -15,6 +15,8 @@ Open-source sales infrastructure SDK. Extract of Consuelo's core platform into m
 | `@consuelo/sdk` | Unified package re-exporting all modules |
 | `@consuelo/metering` | API key management, usage tracking, billing |
 | `@consuelo/workspace` | Structured data store for research, projects, decisions |
+| `@consuelo/brain` | CRM layer (Twenty fork) — contacts, deals, pipelines |
+| `@consuelo/engineer` | Autonomous agent workflows — webhooks, task runners, skills |
 
 ## Quick Start
 

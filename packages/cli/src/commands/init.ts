@@ -1,8 +1,8 @@
 import inquirer from 'inquirer';
-import open from 'open';
 import { printBanner, spinner, success, error, info } from '../utils/ui.js';
 import { validateTwilio, validateGroq, validateDatabase } from '../validators/index.js';
 import { generateEnv, type EnvConfig } from '../generators/env.js';
+import { authenticateHosted } from '../auth.js';
 
 export async function initCommand(opts: { managed?: boolean }): Promise<void> {
   printBanner();
@@ -38,21 +38,18 @@ export async function initCommand(opts: { managed?: boolean }): Promise<void> {
 }
 
 async function handleHostedSetup(): Promise<void> {
-  info('Opening browser for authentication...');
-  await open('https://console.opensaas.dev/auth/cli');
+  const spin = spinner('Waiting for authentication...').start();
 
-  const { apiKey } = await inquirer.prompt<{ apiKey: string }>([
-    {
-      type: 'password',
-      name: 'apiKey',
-      message: 'Paste your API key from the browser:',
-      mask: '*',
-      validate: (v) => v.length > 10 || 'Invalid API key',
-    },
-  ]);
+  try {
+    const { apiKey, email } = await authenticateHosted();
+    spin.succeed(`Authenticated as ${email}`);
 
-  generateEnv({ deploymentType: 'hosted', apiKey });
-  success('Configuration saved to .env');
+    generateEnv({ deploymentType: 'hosted', apiKey });
+    success('API key saved to .env');
+  } catch (err) {
+    spin.fail((err as Error).message);
+    process.exit(1);
+  }
 }
 
 async function handleSelfHostedSetup(): Promise<void> {

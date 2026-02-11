@@ -1,0 +1,59 @@
+import * as http from 'node:http';
+import type { AddressInfo } from 'node:net';
+import open from 'open';
+
+const AUTH_URL = 'https://console.opensaas.dev/auth/cli';
+const TIMEOUT_MS = 5 * 60 * 1000; // 5 minutes
+
+export interface AuthResult {
+  apiKey: string;
+  email: string;
+}
+
+/** Start local server, open browser to Clerk auth, wait for callback */
+export function authenticateHosted(): Promise<AuthResult> {
+  return new Promise((resolve, reject) => {
+    const server = http.createServer((req, res) => {
+      if (!req.url?.startsWith('/callback')) {
+        res.writeHead(404);
+        res.end();
+        return;
+      }
+
+      const url = new URL(req.url, `http://localhost`);
+      const apiKey = url.searchParams.get('token');
+      const email = url.searchParams.get('email') ?? 'user';
+
+      res.writeHead(200, { 'Content-Type': 'text/html' });
+      res.end(`<!DOCTYPE html><html><body style="font-family:system-ui;text-align:center;padding:50px">
+        <h1>✓ Authentication successful!</h1>
+        <p>You can close this window and return to the terminal.</p>
+      </body></html>`);
+
+      server.close();
+      if (apiKey) {
+        resolve({ apiKey, email });
+      } else {
+        reject(new Error('No API key received'));
+      }
+    });
+
+    server.listen(0, '127.0.0.1', () => {
+      const { port } = server.address() as AddressInfo;
+      const callbackUrl = `http://localhost:${port}/callback`;
+      const authUrl = `${AUTH_URL}?redirect=${encodeURIComponent(callbackUrl)}`;
+
+      console.log(`Opening browser for authentication...`);
+      console.log(`If browser doesn't open, visit: ${authUrl}`);
+
+      open(authUrl).catch(() => {
+        // browser failed to open, user can use manual URL
+      });
+    });
+
+    setTimeout(() => {
+      server.close();
+      reject(new Error('Authentication timed out after 5 minutes'));
+    }, TIMEOUT_MS);
+  });
+}

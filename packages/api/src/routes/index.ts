@@ -7,64 +7,10 @@ export interface RouteDefinition {
   handler: (req: ApiRequest, res: ApiResponse) => Promise<void>;
 }
 
-/** /v1/calls routes */
-export function callRoutes(): RouteDefinition[] {
-  return [
-    { method: 'POST', path: '/v1/calls', handler: async (req, res) => {
-      const body = req.body as { to?: string } | undefined;
-      res.status(200).json({ callSid: body?.to ? `CA_${Date.now()}` : null, status: 'initiated' });
-    }},
-    { method: 'GET', path: '/v1/calls/:id', handler: async (req, res) => {
-      res.status(200).json({ callSid: req.params?.id, status: 'in-progress' });
-    }},
-    { method: 'POST', path: '/v1/calls/:id/hangup', handler: async (req, res) => {
-      res.status(200).json({ callSid: req.params?.id, status: 'completed' });
-    }},
-  ];
-}
-
-/** /v1/coaching routes */
-export function coachingRoutes(): RouteDefinition[] {
-  return [
-    { method: 'POST', path: '/v1/coaching', handler: async (req, res) => {
-      res.status(200).json({ message: 'Use @consuelo/coaching for full implementation' });
-    }},
-    { method: 'POST', path: '/v1/coaching/analyze', handler: async (req, res) => {
-      res.status(200).json({ message: 'Use @consuelo/coaching for full implementation' });
-    }},
-    { method: 'POST', path: '/v1/coaching/playbook', handler: async (req, res) => {
-      res.status(200).json({ message: 'Use @consuelo/coaching for full implementation' });
-    }},
-  ];
-}
-
-/** /v1/contacts routes */
-export function contactRoutes(): RouteDefinition[] {
-  return [
-    { method: 'GET', path: '/v1/contacts', handler: async (_req, res) => {
-      res.status(200).json({ contacts: [] });
-    }},
-    { method: 'POST', path: '/v1/contacts', handler: async (req, res) => {
-      res.status(201).json({ contact: req.body });
-    }},
-    { method: 'GET', path: '/v1/contacts/:id', handler: async (req, res) => {
-      res.status(200).json({ contact: { id: req.params?.id } });
-    }},
-    { method: 'PUT', path: '/v1/contacts/:id', handler: async (req, res) => {
-      const body = req.body as Record<string, unknown> | undefined;
-      res.status(200).json({ contact: { id: req.params?.id, ...body } });
-    }},
-    { method: 'DELETE', path: '/v1/contacts/:id', handler: async (req, res) => {
-      res.status(200).json({ deleted: true });
-    }},
-    { method: 'GET', path: '/v1/contacts/search', handler: async (_req, res) => {
-      res.status(200).json({ contacts: [] });
-    }},
-    { method: 'POST', path: '/v1/contacts/import', handler: async (_req, res) => {
-      res.status(200).json({ imported: 0 });
-    }},
-  ];
-}
+// Re-export route modules
+export { callRoutes } from './calls.js';
+export { coachingRoutes } from './coaching.js';
+export { contactRoutes } from './contacts.js';
 
 /** /v1/analytics routes */
 export function analyticsRoutes(): RouteDefinition[] {
@@ -95,10 +41,15 @@ export function webhookRoutes(): RouteDefinition[] {
 
 /** All v1 routes combined */
 export function allRoutes(): RouteDefinition[] {
+  // Import dynamically to avoid circular deps
+  const { callRoutes: calls } = require('./calls.js');
+  const { coachingRoutes: coaching } = require('./coaching.js');
+  const { contactRoutes: contacts } = require('./contacts.js');
+
   return [
-    ...callRoutes(),
-    ...coachingRoutes(),
-    ...contactRoutes(),
+    ...calls(),
+    ...coaching(),
+    ...contacts(),
     ...analyticsRoutes(),
     ...webhookRoutes(),
   ];

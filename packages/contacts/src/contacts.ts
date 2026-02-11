@@ -1,9 +1,10 @@
 import type { Contact, StorageProvider } from './types.js';
-import { normalizePhone, parseCsv } from './utils.js';
+import { normalizePhone } from './utils.js';
+import { parseDocument } from './parser.js';
 import { MemoryProvider } from './providers/memory.js';
 
 /**
- * Contacts — CRUD, search, and CSV import for sales contacts.
+ * Contacts — CRUD, search, and document import for sales contacts.
  */
 export class Contacts {
   readonly store: StorageProvider;
@@ -37,14 +38,15 @@ export class Contacts {
     return this.store.listContacts(userId);
   }
 
-  /** Bulk import contacts from a CSV string. Expects columns: name, phone, email, company */
-  async importCsv(csv: string, userId?: string): Promise<Contact[]> {
-    const rows = parseCsv(csv);
+  /** Import contacts from any document format using Groq AI parser */
+  async importDocument(content: string, groqApiKey: string, userId?: string): Promise<Contact[]> {
+    const { contacts: parsed, errors } = await parseDocument(content, groqApiKey);
+    if (errors.length > 0) throw new Error(errors.join(', '));
+
     const results: Contact[] = [];
-    for (const row of rows) {
-      if (!row.phone && !row.name) continue;
+    for (const row of parsed) {
       const contact = await this.create({
-        name: row.name ?? '',
+        name: row.name,
         phone: row.phone ?? '',
         email: row.email,
         company: row.company,

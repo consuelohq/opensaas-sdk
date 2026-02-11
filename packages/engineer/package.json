@@ -1,0 +1,11 @@
+{
+  "name": "@consuelo/engineer",
+  "version": "0.1.0",
+  "description": "Autonomous agent workflows for OpenSaaS",
+  "main": "index.js",
+  "scripts": {
+    "tasks": "./.agent/run-tasks.sh"
+  },
+  "keywords": ["agent", "automation", "ai", "workflow"],
+  "license": "MIT"
+}

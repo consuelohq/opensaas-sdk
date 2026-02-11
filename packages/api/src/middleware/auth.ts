@@ -22,11 +22,11 @@ export function authMiddleware(
         res.status(401).json({ error: { code: 'unauthorized', message: 'Invalid API key' } });
         return;
       }
-      (req as any).apiKeyContext = ctx;
+      req.apiKeyContext = ctx;
     } else {
       // Default: parse mode from key prefix
       const mode = token.startsWith('sk_test_') ? 'test' : 'live';
-      (req as any).apiKeyContext = { userId: 'default', mode } satisfies ApiKeyContext;
+      req.apiKeyContext = { userId: 'default', mode } satisfies ApiKeyContext;
     }
 
     next();

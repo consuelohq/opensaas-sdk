@@ -11,7 +11,7 @@ export interface RouteDefinition {
 export function callRoutes(): RouteDefinition[] {
   return [
     { method: 'POST', path: '/v1/calls', handler: async (req, res) => {
-      const body = req.body as any;
+      const body = req.body as { to?: string } | undefined;
       res.status(200).json({ callSid: body?.to ? `CA_${Date.now()}` : null, status: 'initiated' });
     }},
     { method: 'GET', path: '/v1/calls/:id', handler: async (req, res) => {
@@ -51,7 +51,8 @@ export function contactRoutes(): RouteDefinition[] {
       res.status(200).json({ contact: { id: req.params?.id } });
     }},
     { method: 'PUT', path: '/v1/contacts/:id', handler: async (req, res) => {
-      res.status(200).json({ contact: { id: req.params?.id, ...req.body as any } });
+      const body = req.body as Record<string, unknown> | undefined;
+      res.status(200).json({ contact: { id: req.params?.id, ...body } });
     }},
     { method: 'DELETE', path: '/v1/contacts/:id', handler: async (req, res) => {
       res.status(200).json({ deleted: true });

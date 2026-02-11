@@ -1,7 +1,14 @@
 /** Simple output helpers — no external deps */
 
+declare global {
+  // eslint-disable-next-line no-var
+  var __consuelo_quiet: boolean | undefined;
+  // eslint-disable-next-line no-var
+  var __consuelo_json: boolean | undefined;
+}
+
 export function log(msg: string): void {
-  if (!(globalThis as any).__consuelo_quiet) console.log(msg);
+  if (!globalThis.__consuelo_quiet) console.log(msg);
 }
 
 export function error(msg: string): void {
@@ -13,5 +20,5 @@ export function json(data: unknown): void {
 }
 
 export function isJson(): boolean {
-  return !!(globalThis as any).__consuelo_json;
+  return !!globalThis.__consuelo_json;
 }

@@ -60,8 +60,8 @@ export interface VoiceToken {
 
 /** Options for provisioning a phone number */
 export interface ProvisionNumberOptions {
-  /** Area code to search for */
-  areaCode: string;
+  /** Area code to search for (3-digit number) */
+  areaCode: number;
   /** Specific number to provision (if known) */
   phoneNumber?: string;
   /** Friendly name for the number */
@@ -77,7 +77,7 @@ export interface ProvisionResult {
   success: boolean;
   phoneNumber?: string;
   sid?: string;
-  areaCode?: string;
+  areaCode?: number;
   error?: string;
 }
 

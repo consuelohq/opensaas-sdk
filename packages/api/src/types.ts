@@ -27,6 +27,8 @@ export interface ApiRequest {
   body?: unknown;
   query?: Record<string, string>;
   params?: Record<string, string>;
+  /** Populated by auth middleware */
+  apiKeyContext?: ApiKeyContext;
 }
 
 /** Generic response helpers */

@@ -3,6 +3,7 @@ import { printBanner, spinner, success, error, info } from '../utils/ui.js';
 import { validateTwilio, validateGroq, validateDatabase } from '../validators/index.js';
 import { generateEnv, type EnvConfig } from '../generators/env.js';
 import { authenticateHosted } from '../auth.js';
+import { provisionDockerPostgres, validateConnectionString } from '../provisioning/database.js';
 
 export async function initCommand(opts: { managed?: boolean }): Promise<void> {
   printBanner();
@@ -53,12 +54,45 @@ async function handleHostedSetup(): Promise<void> {
 }
 
 async function handleSelfHostedSetup(): Promise<void> {
+  // Database setup first
+  const { dbChoice } = await inquirer.prompt<{ dbChoice: 'docker' | 'connection' }>([
+    {
+      type: 'list',
+      name: 'dbChoice',
+      message: 'Database setup:',
+      choices: [
+        { name: 'Use Docker (recommended)', value: 'docker' },
+        { name: 'Provide connection string', value: 'connection' },
+      ],
+    },
+  ]);
+
+  let databaseUrl: string;
+  if (dbChoice === 'docker') {
+    databaseUrl = await provisionDockerPostgres();
+    success(`Database ready at ${databaseUrl.replace(/:[^:@]+@/, ':****@')}`);
+  } else {
+    const { url } = await inquirer.prompt<{ url: string }>([
+      {
+        type: 'input',
+        name: 'url',
+        message: 'Database URL (postgres://...):',
+        validate: (v) => v.startsWith('postgres') || 'Must be a postgres URL',
+      },
+    ]);
+    const valid = await validateConnectionString(url);
+    if (!valid) {
+      process.exit(1);
+    }
+    databaseUrl = url;
+  }
+
+  // Twilio + Groq credentials
   const credentials = await inquirer.prompt<{
     twilioAccountSid: string;
     twilioAuthToken: string;
     twilioPhoneNumber: string;
     groqApiKey: string;
-    databaseUrl: string;
   }>([
     {
       type: 'input',
@@ -85,12 +119,6 @@ async function handleSelfHostedSetup(): Promise<void> {
       mask: '*',
       validate: (v) => v.startsWith('gsk_') || 'Must start with gsk_',
     },
-    {
-      type: 'input',
-      name: 'databaseUrl',
-      message: 'Database URL (postgres://...):',
-      validate: (v) => v.startsWith('postgres') || 'Must be a postgres URL',
-    },
   ]);
 
   // Validate credentials
@@ -110,17 +138,9 @@ async function handleSelfHostedSetup(): Promise<void> {
     error('Get your API key at https://console.groq.com');
     process.exit(1);
   }
-  spin.text = 'Groq ✓ Validating database...';
-
-  const dbValid = await validateDatabase(credentials.databaseUrl);
-  if (!dbValid) {
-    spin.fail('Invalid database URL');
-    error('Must be a valid postgres:// URL');
-    process.exit(1);
-  }
   spin.succeed('All credentials validated');
 
-  generateEnv({ deploymentType: 'self-hosted', ...credentials });
+  generateEnv({ deploymentType: 'self-hosted', databaseUrl, ...credentials });
   success('Configuration saved to .env');
 }
 

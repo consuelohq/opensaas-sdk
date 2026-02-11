@@ -2,8 +2,10 @@ import inquirer from 'inquirer';
 import { printBanner, spinner, success, error, info } from '../utils/ui.js';
 import { validateTwilio, validateGroq, validateDatabase } from '../validators/index.js';
 import { generateEnv, type EnvConfig } from '../generators/env.js';
+import { generateDockerCompose } from '../generators/docker.js';
 import { authenticateHosted } from '../auth.js';
 import { provisionDockerPostgres, validateConnectionString } from '../provisioning/database.js';
+import { setupWhisper, type WhisperModelSize } from '../provisioning/whisper.js';
 
 export async function initCommand(opts: { managed?: boolean }): Promise<void> {
   printBanner();
@@ -142,6 +144,36 @@ async function handleSelfHostedSetup(): Promise<void> {
 
   generateEnv({ deploymentType: 'self-hosted', databaseUrl, ...credentials });
   success('Configuration saved to .env');
+
+  // Optional: Local Whisper STT
+  const { setupStt } = await inquirer.prompt<{ setupStt: boolean }>([
+    {
+      type: 'confirm',
+      name: 'setupStt',
+      message: 'Would you like local speech-to-text? (optional, ~75MB download)',
+      default: false,
+    },
+  ]);
+
+  let whisperModelPath: string | undefined;
+  if (setupStt) {
+    const { modelSize } = await inquirer.prompt<{ modelSize: WhisperModelSize }>([
+      {
+        type: 'list',
+        name: 'modelSize',
+        message: 'Choose model size:',
+        choices: [
+          { name: 'tiny (~75MB) - fastest, good for voice commands', value: 'tiny' },
+          { name: 'base (~150MB) - better accuracy', value: 'base' },
+        ],
+      },
+    ]);
+    whisperModelPath = await setupWhisper(modelSize);
+  }
+
+  // Generate docker-compose.yml and .env.example
+  generateDockerCompose();
+  success('Docker files generated');
 }
 
 function printNextSteps(deploymentType: 'hosted' | 'self-hosted'): void {

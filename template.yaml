@@ -1,0 +1,53 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: OpenSaaS - One-click deploy to AWS
+
+Parameters:
+  TwilioAccountSid:
+    Type: String
+    NoEcho: true
+  TwilioAuthToken:
+    Type: String
+    NoEcho: true
+  GroqApiKey:
+    Type: String
+    NoEcho: true
+
+Resources:
+  OpenSaasApi:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: packages/api/dist/index.handler
+      Runtime: nodejs20.x
+      MemorySize: 512
+      Timeout: 30
+      Environment:
+        Variables:
+          NODE_ENV: production
+          TWILIO_ACCOUNT_SID: !Ref TwilioAccountSid
+          TWILIO_AUTH_TOKEN: !Ref TwilioAuthToken
+          GROQ_API_KEY: !Ref GroqApiKey
+          DATABASE_URL: !Sub 'postgresql://${Database.Endpoint.Address}:5432/opensaas'
+      Events:
+        Api:
+          Type: HttpApi
+          Properties:
+            Path: /{proxy+}
+            Method: ANY
+
+  Database:
+    Type: AWS::RDS::DBInstance
+    Properties:
+      DBInstanceClass: db.t3.micro
+      Engine: postgres
+      EngineVersion: '15'
+      MasterUsername: opensaas
+      MasterUserPassword: !Sub '{{resolve:secretsmanager:opensaas-db-password}}'
+      DBName: opensaas
+      AllocatedStorage: 20
+      PubliclyAccessible: false
+
+Outputs:
+  ApiUrl:
+    Description: API Gateway URL
+    Value: !Sub 'https://${ServerlessHttpApi}.execute-api.${AWS::Region}.amazonaws.com'

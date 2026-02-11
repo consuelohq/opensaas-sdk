@@ -1,0 +1,10 @@
+name = "opensaas-api"
+main = "packages/api/dist/index.js"
+compatibility_date = "2024-01-01"
+node_compat = true
+
+[vars]
+NODE_ENV = "production"
+
+# Add your secrets via: wrangler secret put TWILIO_ACCOUNT_SID
+# Required secrets: TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, GROQ_API_KEY, DATABASE_URL

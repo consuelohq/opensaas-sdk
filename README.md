@@ -20,6 +20,24 @@ Railway will automatically provision a PostgreSQL database.
 
 Note: Vercel is serverless — you'll need to provision your own PostgreSQL database (e.g., Neon, Supabase, or Railway Postgres).
 
+### Cloudflare Workers
+
+[![Deploy to Cloudflare Workers](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/consuelohq/opensaas)
+
+After deploy, add secrets via Wrangler CLI:
+```bash
+wrangler secret put TWILIO_ACCOUNT_SID
+wrangler secret put TWILIO_AUTH_TOKEN
+wrangler secret put GROQ_API_KEY
+wrangler secret put DATABASE_URL
+```
+
+### AWS (SAM)
+
+[![Launch Stack](https://s3.amazonaws.com/cloudformation-examples/cloudformation-launch-stack.png)](https://console.aws.amazon.com/cloudformation/home#/stacks/new?stackName=opensaas&templateURL=https://raw.githubusercontent.com/consuelohq/opensaas/main/template.yaml)
+
+Uses AWS SAM with Lambda + API Gateway + RDS PostgreSQL. You'll be prompted for Twilio and Groq credentials.
+
 ### Self-Hosted (Docker)
 
 ```bash

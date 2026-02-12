@@ -301,8 +301,8 @@ export async function someCommand(opts: Options): Promise<void> {
     } else {
       log(`done: ${result.summary}`);
     }
-  } catch (err: any) {
-    error(err?.message ?? 'operation failed');
+  } catch (err: unknown) {
+    error(err instanceof Error ? err.message : 'operation failed');
     process.exit(1);
   }
 }

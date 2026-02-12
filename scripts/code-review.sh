@@ -97,13 +97,14 @@ echo -n "  ERROR_HANDLING ... "
 while IFS= read -r file; do
   # find async functions, check if they contain try
   while IFS=: read -r lineno _; do
-    # look ahead ~30 lines for try block
+    # look ahead ~30 lines for try block or explicit Promise return (which handles errors via reject)
     total=$(wc -l < "$file")
     end=$((lineno + 30))
     [ $end -gt "$total" ] && end=$total
-    if ! sed -n "${lineno},${end}p" "$file" | grep -q "try\s*{"; then
-      report "ERROR_HANDLING" "$file" "$lineno" "async function without try/catch"
-    fi
+    lookahead=$(sed -n "${lineno},${end}p" "$file")
+    echo "$lookahead" | grep -q "try\s*{" && continue
+    echo "$lookahead" | grep -q "new Promise" && continue
+    report "ERROR_HANDLING" "$file" "$lineno" "async function without try/catch"
   done < <(grep -n 'async.*=>\s*{$\|async function\|async\s\+\w\+(.*)\s*{' "$file" 2>/dev/null || true)
 done <<< "$CHANGED_FILES"
 if [ $FAIL -eq 0 ]; then echo -e "${GREEN}PASS${NC}"; PASS=$((PASS + 1))
@@ -174,8 +175,44 @@ if [ $FAIL -eq 0 ]; then echo -e "${GREEN}PASS${NC}"; PASS=$((PASS + 1))
 else echo -e "${RED}FAIL${NC}"; fi
 IMPORT_FAIL=$FAIL
 
+# 10. ROUTE_ORDER — literal routes (e.g. /search) must come before param routes (/:id)
+echo -n "  ROUTE_ORDER ...... "
+FAIL=0
+while IFS= read -r file; do
+  [[ ! "$file" == *routes/* ]] && continue
+  # extract path lines in order, check if literal comes after param within same prefix
+  prev_was_param=""
+  prev_prefix=""
+  while IFS=: read -r lineno line; do
+    route_path=$(echo "$line" | sed "s/.*path: *'\\([^']*\\)'.*/\\1/")
+    prefix=$(echo "$route_path" | sed 's|/[^/]*$||')
+    if echo "$route_path" | grep -q '/:'; then
+      prev_was_param="$prefix"
+    elif [ "$prev_was_param" = "$prefix" ]; then
+      report "ROUTE_ORDER" "$file" "$lineno" "'$route_path' after param route — may be shadowed by /:param"
+    fi
+  done < <(grep -n "path: *'" "$file" 2>/dev/null || true)
+done <<< "$CHANGED_FILES"
+if [ $FAIL -eq 0 ]; then echo -e "${GREEN}PASS${NC}"; PASS=$((PASS + 1))
+else echo -e "${RED}FAIL${NC}"; fi
+ROUTE_FAIL=$FAIL
+
+# 11. CATCH_TYPING — catch(err: any) should be catch(err: unknown)
+echo -n "  CATCH_TYPING ..... "
+FAIL=0
+while IFS= read -r file; do
+  while IFS=: read -r lineno line; do
+    echo "$line" | grep -q "HACK" && continue
+    report "CATCH_TYPING" "$file" "$lineno" "catch(err: any) — use catch(err: unknown) with type guards"
+  done < <(grep -n 'catch\s*(.*:\s*any)' "$file" 2>/dev/null || true)
+done <<< "$CHANGED_FILES"
+if [ $FAIL -eq 0 ]; then echo -e "${GREEN}PASS${NC}"; PASS=$((PASS + 1))
+else echo -e "${RED}FAIL${NC}"; fi
+CATCH_FAIL=$FAIL
+
 # summary
-TOTAL_FAIL=$((LOGGING_FAIL + SENTRY_FAIL + PHONE_FAIL + SQL_FAIL + ERROR_FAIL + TYPE_FAIL + SECRETS_FAIL + TODO_FAIL + IMPORT_FAIL))
+TOTAL_CHECKS=11
+TOTAL_FAIL=$((LOGGING_FAIL + SENTRY_FAIL + PHONE_FAIL + SQL_FAIL + ERROR_FAIL + TYPE_FAIL + SECRETS_FAIL + TODO_FAIL + IMPORT_FAIL + ROUTE_FAIL + CATCH_FAIL))
 echo ""
 if [ $TOTAL_FAIL -gt 0 ]; then
   echo -e "${BOLD}violations:${NC}"
@@ -184,6 +221,6 @@ if [ $TOTAL_FAIL -gt 0 ]; then
   echo -e "see CODING-STANDARDS.md for details."
   exit 1
 else
-  echo -e "${GREEN}${BOLD}ALL CHECKS PASSED${NC} (${PASS}/9)"
+  echo -e "${GREEN}${BOLD}ALL CHECKS PASSED${NC} (${PASS}/${TOTAL_CHECKS})"
   exit 0
 fi

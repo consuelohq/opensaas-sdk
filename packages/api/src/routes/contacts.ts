@@ -60,6 +60,39 @@ export function contactRoutes(): RouteDefinition[] {
       }),
     },
     {
+      method: 'POST',
+      path: '/v1/contacts/import',
+      handler: errorHandler(async (req, res) => {
+        const body = req.body as ImportBody | undefined;
+        if (!body?.content) {
+          res.status(400).json({ error: { code: 'INVALID_REQUEST', message: 'Missing "content" field' } });
+          return;
+        }
+
+        const groqApiKey = process.env.GROQ_API_KEY ?? '';
+        const result = await parseDocument(body.content, groqApiKey);
+
+        if (result.errors.length > 0) {
+          res.status(400).json({ error: { code: 'PARSE_ERROR', message: result.errors.join(', ') } });
+          return;
+        }
+
+        const created = [];
+        for (const parsed of result.contacts) {
+          const contact = await contacts.create({
+            name: parsed.name,
+            phone: parsed.phone ?? '',
+            email: parsed.email,
+            company: parsed.company,
+            userId: req.apiKeyContext?.userId,
+          });
+          created.push(contact);
+        }
+
+        res.status(200).json({ imported: created.length, contacts: created });
+      }),
+    },
+    {
       method: 'GET',
       path: '/v1/contacts/:id',
       handler: errorHandler(async (req, res) => {
@@ -112,39 +145,6 @@ export function contactRoutes(): RouteDefinition[] {
           return;
         }
         res.status(200).json({ deleted: true });
-      }),
-    },
-    {
-      method: 'POST',
-      path: '/v1/contacts/import',
-      handler: errorHandler(async (req, res) => {
-        const body = req.body as ImportBody | undefined;
-        if (!body?.content) {
-          res.status(400).json({ error: { code: 'INVALID_REQUEST', message: 'Missing "content" field' } });
-          return;
-        }
-
-        const groqApiKey = process.env.GROQ_API_KEY ?? '';
-        const result = await parseDocument(body.content, groqApiKey);
-
-        if (result.errors.length > 0) {
-          res.status(400).json({ error: { code: 'PARSE_ERROR', message: result.errors.join(', ') } });
-          return;
-        }
-
-        const created = [];
-        for (const parsed of result.contacts) {
-          const contact = await contacts.create({
-            name: parsed.name,
-            phone: parsed.phone ?? '',
-            email: parsed.email,
-            company: parsed.company,
-            userId: req.apiKeyContext?.userId,
-          });
-          created.push(contact);
-        }
-
-        res.status(200).json({ imported: created.length, contacts: created });
       }),
     },
   ];

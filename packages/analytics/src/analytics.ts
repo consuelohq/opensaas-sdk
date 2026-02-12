@@ -41,9 +41,22 @@ function extractJson(text: string): Record<string, unknown> {
  */
 export class Analytics {
   private config: AnalyticsConfig;
+  private client: InstanceType<typeof import('openai').default> | null = null;
 
   constructor(config: AnalyticsConfig = {}) {
     this.config = config;
+  }
+
+  private async getClient() {
+    if (!this.client) {
+      const apiKey = this.config.apiKey ?? process.env.GROQ_API_KEY ?? process.env.OPENAI_API_KEY;
+      if (!apiKey) throw new Error('No API key provided');
+      const isOpenAI = this.config.provider === 'openai';
+      const baseURL = isOpenAI ? undefined : 'https://api.groq.com/openai/v1';
+      const { default: OpenAI } = await import('openai');
+      this.client = new OpenAI({ apiKey, baseURL });
+    }
+    return this.client;
   }
 
   /** Generate structured analytics for a call transcript */
@@ -51,15 +64,9 @@ export class Analytics {
     const transcript = conversation.map((m) => `${m.role.toUpperCase()}: ${m.content}`).join('\n');
     if (!transcript) throw new Error('Empty transcript');
 
-    const apiKey = this.config.apiKey ?? process.env.GROQ_API_KEY ?? process.env.OPENAI_API_KEY;
-    if (!apiKey) throw new Error('No API key provided');
-
+    const client = await this.getClient();
     const isOpenAI = this.config.provider === 'openai';
-    const baseURL = isOpenAI ? undefined : 'https://api.groq.com/openai/v1';
     const model = this.config.model ?? (isOpenAI ? 'gpt-4o-mini' : 'llama-3.1-8b-instant');
-
-    const { default: OpenAI } = await import('openai');
-    const client = new OpenAI({ apiKey, baseURL });
 
     const resp = await client.chat.completions.create({
       model,

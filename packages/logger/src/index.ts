@@ -103,3 +103,6 @@ export class Logger {
 export function createLogger(component: string, minLevel?: LogLevel): Logger {
   return new Logger(component, minLevel);
 }
+
+export { PostHogTransport } from './posthog.js';
+export type { PostHogTransportConfig } from './posthog.js';

@@ -1,5 +1,5 @@
 import { Contacts, parseDocument } from '@consuelo/contacts';
-import type { ApiRequest, ApiResponse } from '../types.js';
+import { errorHandler } from '../middleware/error-handler.js';
 import type { RouteDefinition } from './index.js';
 
 interface CreateContactBody {
@@ -22,16 +22,16 @@ export function contactRoutes(): RouteDefinition[] {
     {
       method: 'GET',
       path: '/v1/contacts',
-      handler: async (req, res) => {
+      handler: errorHandler(async (req, res) => {
         const userId = req.apiKeyContext?.userId ?? '';
         const list = await contacts.list(userId);
         res.status(200).json({ contacts: list });
-      },
+      }),
     },
     {
       method: 'POST',
       path: '/v1/contacts',
-      handler: async (req, res) => {
+      handler: errorHandler(async (req, res) => {
         const body = req.body as CreateContactBody | undefined;
         if (!body?.name) {
           res.status(400).json({ error: { code: 'INVALID_REQUEST', message: 'Missing "name" field' } });
@@ -47,12 +47,12 @@ export function contactRoutes(): RouteDefinition[] {
           userId: req.apiKeyContext?.userId,
         });
         res.status(201).json({ contact });
-      },
+      }),
     },
     {
       method: 'GET',
       path: '/v1/contacts/:id',
-      handler: async (req, res) => {
+      handler: errorHandler(async (req, res) => {
         const id = req.params?.id;
         if (!id) {
           res.status(400).json({ error: { code: 'INVALID_REQUEST', message: 'Missing contact ID' } });
@@ -65,12 +65,12 @@ export function contactRoutes(): RouteDefinition[] {
           return;
         }
         res.status(200).json({ contact });
-      },
+      }),
     },
     {
       method: 'PUT',
       path: '/v1/contacts/:id',
-      handler: async (req, res) => {
+      handler: errorHandler(async (req, res) => {
         const id = req.params?.id;
         if (!id) {
           res.status(400).json({ error: { code: 'INVALID_REQUEST', message: 'Missing contact ID' } });
@@ -84,12 +84,12 @@ export function contactRoutes(): RouteDefinition[] {
           return;
         }
         res.status(200).json({ contact });
-      },
+      }),
     },
     {
       method: 'DELETE',
       path: '/v1/contacts/:id',
-      handler: async (req, res) => {
+      handler: errorHandler(async (req, res) => {
         const id = req.params?.id;
         if (!id) {
           res.status(400).json({ error: { code: 'INVALID_REQUEST', message: 'Missing contact ID' } });
@@ -102,22 +102,22 @@ export function contactRoutes(): RouteDefinition[] {
           return;
         }
         res.status(200).json({ deleted: true });
-      },
+      }),
     },
     {
       method: 'GET',
       path: '/v1/contacts/search',
-      handler: async (req, res) => {
+      handler: errorHandler(async (req, res) => {
         const query = req.query?.q ?? '';
         const userId = req.apiKeyContext?.userId;
         const results = await contacts.search(query, userId);
         res.status(200).json({ contacts: results });
-      },
+      }),
     },
     {
       method: 'POST',
       path: '/v1/contacts/import',
-      handler: async (req, res) => {
+      handler: errorHandler(async (req, res) => {
         const body = req.body as ImportBody | undefined;
         if (!body?.content) {
           res.status(400).json({ error: { code: 'INVALID_REQUEST', message: 'Missing "content" field' } });
@@ -132,7 +132,6 @@ export function contactRoutes(): RouteDefinition[] {
           return;
         }
 
-        // Create contacts from parsed data
         const created = [];
         for (const parsed of result.contacts) {
           const contact = await contacts.create({
@@ -146,7 +145,7 @@ export function contactRoutes(): RouteDefinition[] {
         }
 
         res.status(200).json({ imported: created.length, contacts: created });
-      },
+      }),
     },
   ];
 }

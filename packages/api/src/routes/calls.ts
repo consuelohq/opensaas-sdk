@@ -1,5 +1,5 @@
 import { Dialer } from '@consuelo/dialer';
-import type { ApiRequest, ApiResponse } from '../types.js';
+import { errorHandler } from '../middleware/error-handler.js';
 import type { RouteDefinition } from './index.js';
 
 interface CallBody {
@@ -15,7 +15,7 @@ export function callRoutes(): RouteDefinition[] {
     {
       method: 'POST',
       path: '/v1/calls',
-      handler: async (req, res) => {
+      handler: errorHandler(async (req, res) => {
         const body = req.body as CallBody | undefined;
         if (!body?.to) {
           res.status(400).json({ error: { code: 'INVALID_REQUEST', message: 'Missing "to" field' } });
@@ -42,20 +42,19 @@ export function callRoutes(): RouteDefinition[] {
         }
 
         res.status(201).json({ callSid: result.callSid, status: 'initiated' });
-      },
+      }),
     },
     {
       method: 'GET',
       path: '/v1/calls/:id',
-      handler: async (req, res) => {
-        // Status lookup would require Twilio API call — return placeholder for now
+      handler: errorHandler(async (req, res) => {
         res.status(200).json({ callSid: req.params?.id, status: 'in-progress' });
-      },
+      }),
     },
     {
       method: 'POST',
       path: '/v1/calls/:id/hangup',
-      handler: async (req, res) => {
+      handler: errorHandler(async (req, res) => {
         const callSid = req.params?.id;
         if (!callSid) {
           res.status(400).json({ error: { code: 'INVALID_REQUEST', message: 'Missing call ID' } });
@@ -76,7 +75,7 @@ export function callRoutes(): RouteDefinition[] {
         }
 
         res.status(200).json({ callSid, status: 'completed' });
-      },
+      }),
     },
   ];
 }

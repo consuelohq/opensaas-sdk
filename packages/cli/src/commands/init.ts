@@ -1,11 +1,14 @@
 import inquirer from 'inquirer';
+import { createLogger } from '@consuelo/logger';
 import { printBanner, spinner, success, error, info } from '../utils/ui.js';
-import { validateTwilio, validateGroq, validateDatabase } from '../validators/index.js';
-import { generateEnv, type EnvConfig } from '../generators/env.js';
+import { validateTwilio, validateGroq } from '../validators/index.js';
+import { generateEnv } from '../generators/env.js';
 import { generateDockerCompose } from '../generators/docker.js';
 import { authenticateHosted } from '../auth.js';
 import { provisionDockerPostgres, validateConnectionString } from '../provisioning/database.js';
 import { setupWhisper, type WhisperModelSize } from '../provisioning/whisper.js';
+
+const logger = createLogger('CLI:Init');
 
 export async function initCommand(opts: { managed?: boolean }): Promise<void> {
   printBanner();
@@ -155,7 +158,6 @@ async function handleSelfHostedSetup(): Promise<void> {
     },
   ]);
 
-  let whisperModelPath: string | undefined;
   if (setupStt) {
     const { modelSize } = await inquirer.prompt<{ modelSize: WhisperModelSize }>([
       {
@@ -168,7 +170,7 @@ async function handleSelfHostedSetup(): Promise<void> {
         ],
       },
     ]);
-    whisperModelPath = await setupWhisper(modelSize);
+    await setupWhisper(modelSize);
   }
 
   // Generate docker-compose.yml and .env.example
@@ -177,15 +179,15 @@ async function handleSelfHostedSetup(): Promise<void> {
 }
 
 function printNextSteps(deploymentType: 'hosted' | 'self-hosted'): void {
-  console.log('\n' + '─'.repeat(50) + '\n');
-  console.log('Next steps:\n');
+  logger.info('\n' + '─'.repeat(50) + '\n');
+  logger.info('Next steps:\n');
   if (deploymentType === 'hosted') {
-    console.log('  1. Run: npx @consuelo/cli status');
-    console.log('  2. Start building: https://opensaas.dev/docs');
+    logger.info('  1. Run: npx @consuelo/cli status');
+    logger.info('  2. Start building: https://opensaas.dev/docs');
   } else {
-    console.log('  1. Run: docker-compose up');
-    console.log('  2. Open: http://localhost:3000');
-    console.log('  3. Docs: https://opensaas.dev/docs');
+    logger.info('  1. Run: docker-compose up');
+    logger.info('  2. Open: http://localhost:3000');
+    logger.info('  3. Docs: https://opensaas.dev/docs');
   }
-  console.log('');
+  logger.info('');
 }

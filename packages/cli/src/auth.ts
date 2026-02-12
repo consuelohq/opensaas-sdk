@@ -1,6 +1,9 @@
 import * as http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import open from 'open';
+import { createLogger } from '@consuelo/logger';
+
+const logger = createLogger('CLI:Auth');
 
 const AUTH_URL = 'https://console.opensaas.dev/auth/cli';
 const TIMEOUT_MS = 5 * 60 * 1000; // 5 minutes
@@ -43,8 +46,8 @@ export function authenticateHosted(): Promise<AuthResult> {
       const callbackUrl = `http://localhost:${port}/callback`;
       const authUrl = `${AUTH_URL}?redirect=${encodeURIComponent(callbackUrl)}`;
 
-      console.log(`Opening browser for authentication...`);
-      console.log(`If browser doesn't open, visit: ${authUrl}`);
+      logger.info(`Opening browser for authentication...`);
+      logger.info(`If browser doesn't open, visit: ${authUrl}`);
 
       open(authUrl).catch(() => {
         // browser failed to open, user can use manual URL

@@ -3,6 +3,9 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as https from 'node:https';
 import ora from 'ora';
+import { createLogger } from '@consuelo/logger';
+
+const logger = createLogger('CLI:Whisper');
 
 const MODELS = {
   tiny: {
@@ -49,7 +52,7 @@ export async function setupWhisper(modelSize: WhisperModelSize): Promise<string>
   }
   spinner.succeed('Model verified');
 
-  console.log(`\n✓ Local speech-to-text ready!\n  Model location: ${modelPath}\n`);
+  logger.info(`\n✓ Local speech-to-text ready!\n  Model location: ${modelPath}\n`);
   return modelPath;
 }
 

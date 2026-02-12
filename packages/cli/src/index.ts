@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 
 import { Command } from 'commander';
+import { createLogger } from '@consuelo/logger';
 import { initCommand } from './commands/init.js';
 import { callCommand } from './commands/call.js';
 import { coachCommand } from './commands/coach.js';
@@ -10,6 +11,7 @@ import { statusCommand } from './commands/status.js';
 import { initSentry, captureError } from './sentry.js';
 import './output.js';
 
+const logger = createLogger('CLI');
 const program = new Command();
 
 initSentry();
@@ -78,6 +80,6 @@ program
 
 program.parseAsync().catch((err) => {
   captureError(err, { command: process.argv[2] ?? 'unknown' });
-  console.error(`error: ${err.message}`);
+  logger.error(err.message);
   process.exit(1);
 });

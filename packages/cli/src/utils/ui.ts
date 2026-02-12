@@ -1,5 +1,8 @@
 import chalk from 'chalk';
 import ora, { type Ora } from 'ora';
+import { createLogger } from '@consuelo/logger';
+
+const logger = createLogger('CLI:UI');
 
 export const BANNER = `
   ██████╗ ██████╗ ███████╗███╗   ██╗███████╗ █████╗ ███████╗
@@ -12,8 +15,8 @@ export const BANNER = `
 `;
 
 export function printBanner(): void {
-  console.log(chalk.cyan(BANNER));
-  console.log(chalk.dim('Welcome to OpenSaaS! Let\'s get you set up.\n'));
+  logger.info(chalk.cyan(BANNER));
+  logger.info(chalk.dim('Welcome to OpenSaaS! Let\'s get you set up.\n'));
 }
 
 export function spinner(text: string): Ora {
@@ -21,13 +24,13 @@ export function spinner(text: string): Ora {
 }
 
 export function success(msg: string): void {
-  console.log(chalk.green('✓'), msg);
+  logger.info(`${chalk.green('✓')} ${msg}`);
 }
 
 export function error(msg: string): void {
-  console.log(chalk.red('✗'), msg);
+  logger.error(`${chalk.red('✗')} ${msg}`);
 }
 
 export function info(msg: string): void {
-  console.log(chalk.blue('ℹ'), msg);
+  logger.info(`${chalk.blue('ℹ')} ${msg}`);
 }

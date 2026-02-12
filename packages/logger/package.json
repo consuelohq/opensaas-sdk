@@ -26,5 +26,8 @@
     "posthog-node": {
       "optional": true
     }
+  },
+  "devDependencies": {
+    "posthog-node": "^5.24.15"
   }
 }

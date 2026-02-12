@@ -3,6 +3,7 @@ import { Analytics } from '@consuelo/analytics';
 import type { Message } from '@consuelo/analytics';
 import { loadConfig } from '../config.js';
 import { log, error, json, isJson } from '../output.js';
+import { captureError } from '../sentry.js';
 
 function parseTranscript(content: string): Message[] {
   const messages: Message[] = [];
@@ -106,6 +107,7 @@ export async function analyticsCommand(callSid: string, opts: { transcript?: str
       result.action_items.forEach((a) => log(`  • ${a}`));
     }
   } catch (err: any) {
+    captureError(err, { command: 'analytics' });
     if (err?.status === 401) {
       error('invalid API key — run `consuelo init` to update');
     } else if (err?.status === 429) {

@@ -1,6 +1,7 @@
 import inquirer from 'inquirer';
 import { createLogger } from '@consuelo/logger';
 import { printBanner, spinner, success, error, info } from '../utils/ui.js';
+import { captureError } from '../sentry.js';
 import { validateTwilio, validateGroq } from '../validators/index.js';
 import { generateEnv } from '../generators/env.js';
 import { generateDockerCompose } from '../generators/docker.js';
@@ -53,6 +54,7 @@ async function handleHostedSetup(): Promise<void> {
     generateEnv({ deploymentType: 'hosted', apiKey });
     success('API key saved to .env');
   } catch (err) {
+    captureError(err, { command: 'init' });
     spin.fail((err as Error).message);
     process.exit(1);
   }

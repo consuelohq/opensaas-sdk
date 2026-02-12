@@ -3,6 +3,7 @@ import { Coach } from '@consuelo/coaching';
 import type { Message } from '@consuelo/coaching';
 import { loadConfig } from '../config.js';
 import { log, error, json, isJson } from '../output.js';
+import { captureError } from '../sentry.js';
 
 function parseTranscript(content: string): Message[] {
   const messages: Message[] = [];
@@ -85,6 +86,7 @@ export async function coachCommand(opts: { transcript?: string }): Promise<void>
       log(`talk ratio: ${Math.round(m.talk_ratio * 100)}% | questions: ${m.questions_asked} | objections handled: ${m.objections_handled}`);
     }
   } catch (err: any) {
+    captureError(err, { command: 'coach' });
     if (err?.status === 401) {
       error('invalid API key — run `consuelo init` to update');
     } else if (err?.status === 429) {

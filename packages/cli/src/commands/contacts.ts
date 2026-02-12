@@ -2,6 +2,7 @@ import * as fs from 'node:fs';
 import { Contacts, normalizePhone } from '@consuelo/contacts';
 import { loadConfig } from '../config.js';
 import { log, error, json, isJson } from '../output.js';
+import { captureError } from '../sentry.js';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const contacts = new Contacts();
@@ -46,6 +47,7 @@ async function listContacts(): Promise<void> {
     }
     log(`\n${all.length} contact${all.length === 1 ? '' : 's'}`);
   } catch (err: any) {
+    captureError(err, { command: 'contacts list' });
     error(err?.message ?? 'failed to list contacts');
     process.exit(1);
   }
@@ -73,7 +75,7 @@ async function addContact(args: string[]): Promise<void> {
   // duplicate check by phone
   try {
     const existing = await contacts.search(normalized, 'cli');
-    if (existing.some((c) => c.phone === normalized)) {
+    if (existing.some((c) => normalizePhone(c.phone) === normalized)) {
       error(`contact with phone ${normalized} already exists`);
       process.exit(1);
     }
@@ -86,6 +88,7 @@ async function addContact(args: string[]): Promise<void> {
       log(`added: ${created.name} — ${created.phone}${created.email ? ` — ${created.email}` : ''}`);
     }
   } catch (err: any) {
+    captureError(err, { command: 'contacts add' });
     error(err?.message ?? 'failed to add contact');
     process.exit(1);
   }
@@ -130,6 +133,7 @@ async function importContacts(args: string[]): Promise<void> {
       }
     }
   } catch (err: any) {
+    captureError(err, { command: 'contacts import' });
     if (err?.status === 401) {
       error('invalid API key — run `consuelo init` to update');
     } else if (err?.status === 429) {

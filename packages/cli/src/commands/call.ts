@@ -1,6 +1,8 @@
 import { Dialer } from '@consuelo/dialer';
+import { normalizePhone } from '@consuelo/contacts';
 import { loadConfig } from '../config.js';
 import { log, error, json, isJson } from '../output.js';
+import { captureError } from '../sentry.js';
 
 const E164_RE = /^\+1\d{10}$/;
 
@@ -10,10 +12,7 @@ export async function callCommand(number: string): Promise<void> {
     process.exit(1);
   }
 
-  // normalize: add +1 if bare 10-digit
-  let to = number.replace(/[\s()-]/g, '');
-  if (/^\d{10}$/.test(to)) to = `+1${to}`;
-  else if (/^1\d{10}$/.test(to)) to = `+${to}`;
+  const to = normalizePhone(number);
 
   if (!E164_RE.test(to)) {
     error(`invalid phone number: ${number} — expected US format like +15551234567`);
@@ -32,30 +31,36 @@ export async function callCommand(number: string): Promise<void> {
 
   log(`calling ${to}...`);
 
-  const dialer = new Dialer({
-    credentials: {
-      accountSid: config.twilioAccountSid,
-      authToken: config.twilioAuthToken,
-    },
-    defaultNumber: config.twilioPhoneNumber,
-  });
+  try {
+    const dialer = new Dialer({
+      credentials: {
+        accountSid: config.twilioAccountSid,
+        authToken: config.twilioAuthToken,
+      },
+      defaultNumber: config.twilioPhoneNumber,
+    });
 
-  const result = await dialer.dial({
-    to,
-    from: config.twilioPhoneNumber,
-    userId: 'cli',
-  });
+    const result = await dialer.dial({
+      to,
+      from: config.twilioPhoneNumber,
+      userId: 'cli',
+    });
 
-  if (!result.success) {
-    error(result.error ?? 'call failed');
+    if (!result.success) {
+      error(result.error ?? 'call failed');
+      process.exit(1);
+    }
+
+    if (isJson()) {
+      json({ callSid: result.callSid, to, from: result.fromNumber, status: 'initiated' });
+    } else {
+      log(`call initiated — sid: ${result.callSid}`);
+      log(`from: ${result.fromNumber ?? config.twilioPhoneNumber}`);
+      log(`to: ${to}`);
+    }
+  } catch (err) {
+    captureError(err, { command: 'call' });
+    error((err as Error).message ?? 'call failed');
     process.exit(1);
-  }
-
-  if (isJson()) {
-    json({ callSid: result.callSid, to, from: result.fromNumber, status: 'initiated' });
-  } else {
-    log(`call initiated — sid: ${result.callSid}`);
-    log(`from: ${result.fromNumber ?? config.twilioPhoneNumber}`);
-    log(`to: ${to}`);
   }
 }

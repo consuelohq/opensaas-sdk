@@ -121,4 +121,9 @@ export class Dialer {
   async provisionNumber(options: ProvisionNumberOptions): Promise<ProvisionResult> {
     return this.provider.provisionNumber(options);
   }
+
+  /** Check if a call has reached a terminal status */
+  async isCallCompleted(callSid: string): Promise<boolean> {
+    return this.provider.isCallCompleted(callSid);
+  }
 }

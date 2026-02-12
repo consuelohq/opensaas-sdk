@@ -214,6 +214,8 @@ every PR gets reviewed against these rules. automated checks enforce the first 5
 4. **SQL_PARAM** — all SQL queries use parameterized values, never string interpolation
 5. **ERROR_HANDLING** — all async operations have try/catch with meaningful error messages
 6. **TYPE_SAFETY** — no `any` types without a `// HACK:` comment explaining why
+7. **OPTIONAL_IMPORT** — peer dependencies must use lazy `await import()`, never top-level `import`
+8. **STUB_HANDLER** — route handlers must return real data or explicit 501, not hardcoded fakes
 
 ### review triggers
 
@@ -311,6 +313,49 @@ export async function someCommand(opts: Options): Promise<void> {
 ---
 
 ## package-specific rules
+
+### optional / peer dependencies
+
+packages that list dependencies in `peerDependencies` must NEVER import them at the top level. top-level imports crash the entire package for consumers who don't have the optional dep installed.
+
+```typescript
+// ❌ crashes if groq-sdk not installed
+import Groq from 'groq-sdk';
+
+// ✅ lazy — only fails when actually called
+export async function parseDocument(file: Buffer) {
+  const { default: Groq } = await import('groq-sdk');
+  // ...
+}
+```
+
+**barrel exports:** never re-export values from modules that depend on optional packages. use `export type` for types.
+
+```typescript
+// ❌ importing this barrel crashes without @sentry/node
+export { initSentry, Sentry } from './sentry.js';
+
+// ✅ types are safe
+export type { SentryConfig } from './sentry.js';
+```
+
+### cached client error recovery
+
+any `getClient()` or lazy-init pattern that caches a client must null out the reference on failure. otherwise a failed init leaves a broken state cached and retries are impossible.
+
+```typescript
+private async getClient() {
+  try {
+    if (!this.client) {
+      this.client = new OpenAI({ apiKey });
+    }
+    return this.client;
+  } catch (err) {
+    this.client = null;
+    throw err;
+  }
+}
+```
 
 ### @consuelo/dialer
 - always validate phone numbers to E.164 before calling twilio

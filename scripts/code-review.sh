@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# pre-push code review — enforces 9 mandatory rules from CODING-STANDARDS.md
+# pre-push code review — enforces 13 mandatory rules from CODING-STANDARDS.md
 # runs on staged changes vs main. exit 1 = block push.
 set -euo pipefail
 
@@ -215,9 +215,66 @@ if [ $FAIL -eq 0 ]; then echo -e "${GREEN}PASS${NC}"; PASS=$((PASS + 1))
 else echo -e "${RED}FAIL${NC}"; fi
 CATCH_FAIL=$FAIL
 
+# 12. OPTIONAL_IMPORT — peer deps must use lazy dynamic import, not top-level
+echo -n "  OPTIONAL_IMPORT .. "
+FAIL=0
+while IFS= read -r file; do
+  # find which package this file belongs to
+  pkg_dir=$(echo "$file" | sed 's|/src/.*||')
+  pkg_json="${pkg_dir}/package.json"
+  [ ! -f "$pkg_json" ] && continue
+  # extract peerDependencies keys
+  peer_deps=$(node -e "try{const p=require('./${pkg_json}');console.log(Object.keys(p.peerDependencies||{}).join('\n'))}catch{}" 2>/dev/null || true)
+  [ -z "$peer_deps" ] && continue
+  # check top-level imports (before first function/class/export function)
+  while IFS=: read -r lineno line; do
+    # extract the package name from the import
+    pkg=$(echo "$line" | sed "s/.*from ['\"]//;s/['\"].*//" | sed 's|/.*||' | sed 's/^@[^/]*\/[^/]*/&/')
+    # handle scoped packages: @scope/name
+    if echo "$pkg" | grep -q '^@'; then
+      pkg=$(echo "$line" | sed "s/.*from ['\"]//;s/['\"].*//" | sed 's|^\(@[^/]*/[^/]*\).*|\1|')
+    fi
+    # check if this package is in peerDependencies
+    if echo "$peer_deps" | grep -qx "$pkg"; then
+      # check if this is a top-level import (not inside a function — i.e. not indented)
+      if echo "$line" | grep -qE '^import '; then
+        report "OPTIONAL_IMPORT" "$file" "$lineno" "top-level import of peer dep '$pkg' — use lazy: await import('$pkg')"
+      fi
+    fi
+  done < <(grep -n "^import .* from ['\"]" "$file" 2>/dev/null | grep -v "^.*:import type " || true)
+done <<< "$CHANGED_FILES"
+if [ $FAIL -eq 0 ]; then echo -e "${GREEN}PASS${NC}"; PASS=$((PASS + 1))
+else echo -e "${RED}FAIL${NC}"; fi
+OPTIONAL_IMPORT_FAIL=$FAIL
+
+# 13. STUB_HANDLER — route handlers must not return hardcoded fake data without real logic
+echo -n "  STUB_HANDLER ..... "
+FAIL=0
+while IFS= read -r file; do
+  [[ ! "$file" == *routes/* ]] && continue
+  # find handler functions, check if they have any real logic (await, if, function calls)
+  # a stub is a handler whose ONLY action is res.json() with no awaits or conditionals
+  while IFS=: read -r lineno _; do
+    # extract the handler body (from handler line to next closing brace at same indent)
+    total=$(wc -l < "$file")
+    end=$((lineno + 15))
+    [ $end -gt "$total" ] && end=$total
+    body=$(sed -n "${lineno},${end}p" "$file")
+    # skip if handler has real logic: await, if, const/let from function calls, try
+    echo "$body" | grep -qE 'await |if \(|try \{|\.call\(|\.get\(|\.post\(|\.query\(' && continue
+    # skip if marked as stub
+    echo "$body" | grep -qiE 'STUB|TODO|FIXME|placeholder|health' && continue
+    # if we get here, it's a handler with no real logic
+    report "STUB_HANDLER" "$file" "$lineno" "handler with no real logic — implement or mark with // STUB:"
+  done < <(grep -n 'handler:.*async\|handler: async' "$file" 2>/dev/null || true)
+done <<< "$CHANGED_FILES"
+if [ $FAIL -eq 0 ]; then echo -e "${GREEN}PASS${NC}"; PASS=$((PASS + 1))
+else echo -e "${RED}FAIL${NC}"; fi
+STUB_FAIL=$FAIL
+
 # summary
-TOTAL_CHECKS=11
-TOTAL_FAIL=$((LOGGING_FAIL + SENTRY_FAIL + PHONE_FAIL + SQL_FAIL + ERROR_FAIL + TYPE_FAIL + SECRETS_FAIL + TODO_FAIL + IMPORT_FAIL + ROUTE_FAIL + CATCH_FAIL))
+TOTAL_CHECKS=13
+TOTAL_FAIL=$((LOGGING_FAIL + SENTRY_FAIL + PHONE_FAIL + SQL_FAIL + ERROR_FAIL + TYPE_FAIL + SECRETS_FAIL + TODO_FAIL + IMPORT_FAIL + ROUTE_FAIL + CATCH_FAIL + OPTIONAL_IMPORT_FAIL + STUB_FAIL))
 echo ""
 if [ $TOTAL_FAIL -gt 0 ]; then
   echo -e "${BOLD}violations:${NC}"

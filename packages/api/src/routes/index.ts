@@ -18,12 +18,15 @@ export { callRoutes, coachingRoutes, contactRoutes };
 export function analyticsRoutes(): RouteDefinition[] {
   return [
     { method: 'POST', path: '/v1/analytics/analyze', handler: errorHandler(async (req, res) => {
+      // STUB: implement with Analytics.analyzeCall() (DEV-698)
       res.status(200).json({ message: 'Use @consuelo/analytics for full implementation' });
     })},
     { method: 'GET', path: '/v1/analytics/transcript/:callSid', handler: errorHandler(async (req, res) => {
+      // STUB: implement with AnalyticsStore.getTranscript() (DEV-698)
       res.status(200).json({ callSid: req.params?.callSid, transcript: [] });
     })},
     { method: 'GET', path: '/v1/analytics/metrics', handler: errorHandler(async (_req, res) => {
+      // STUB: implement with AnalyticsStore.getAnalytics() (DEV-698)
       res.status(200).json({ metrics: {} });
     })},
   ];
@@ -33,9 +36,11 @@ export function analyticsRoutes(): RouteDefinition[] {
 export function webhookRoutes(): RouteDefinition[] {
   return [
     { method: 'POST', path: '/v1/webhooks/transcription', handler: errorHandler(async (_req, res) => {
+      // STUB: implement with processTranscriptionEvent() (DEV-698)
       res.status(200).json({ received: true });
     })},
     { method: 'POST', path: '/v1/webhooks/status', handler: errorHandler(async (_req, res) => {
+      // STUB: implement with status callback handler (DEV-698)
       res.status(200).json({ received: true });
     })},
   ];

@@ -108,6 +108,93 @@ catch (err: any) {
 }
 ```
 
+## optional / peer dependencies — lazy imports only
+
+if a package is in `peerDependencies` (not `dependencies`), it MUST be imported dynamically inside the function that uses it. never at the top level. top-level imports of optional deps crash the entire package for anyone who doesn't have them installed.
+
+the pre-push `OPTIONAL_IMPORT` check enforces this automatically.
+
+```typescript
+// ❌ wrong — crashes if groq-sdk not installed
+import Groq from 'groq-sdk';
+
+export async function parseDocument(file: Buffer) {
+  const groq = new Groq();
+  // ...
+}
+
+// ✅ correct — only fails when actually called
+export async function parseDocument(file: Buffer) {
+  const { default: Groq } = await import('groq-sdk');
+  const groq = new Groq();
+  // ...
+}
+```
+
+this also applies to barrel exports (`index.ts`). never re-export values from modules that depend on optional packages — it forces the dep on every consumer. use `export type` for types only.
+
+```typescript
+// ❌ wrong — importing this barrel crashes without @sentry/node
+export { initSentry, Sentry } from './sentry.js';
+
+// ✅ correct — types are safe, values need direct import
+export type { SentryConfig } from './sentry.js';
+// consumers: import { initSentry } from '@consuelo/api/sentry'
+```
+
+## no stub handlers
+
+route handlers must return real data. if a handler isn't implemented yet, return `501 Not Implemented` — don't return hardcoded fake data that looks real.
+
+the pre-push `STUB_HANDLER` check flags suspicious hardcoded responses in route files.
+
+```typescript
+// ❌ wrong — looks implemented but returns fake data
+handler: async (req, res) => {
+  res.status(200).json({ status: 'in-progress' });
+}
+
+// ✅ correct — clearly unfinished
+handler: async (req, res) => {
+  res.status(501).json({ error: { code: 'NOT_IMPLEMENTED', message: 'Call status lookup not yet implemented' } });
+}
+
+// ✅ also fine — marked as intentional stub
+handler: async (req, res) => {
+  // STUB: replace with real call status check (DEV-xxx)
+  res.status(200).json({ status: 'in-progress' });
+}
+```
+
+## error recovery in cached clients
+
+any pattern that lazily creates and caches a client (e.g. `getClient()`) must null out the cached reference on failure. otherwise a failed init leaves a broken client cached forever and retries are impossible.
+
+```typescript
+// ❌ wrong — if OpenAI() throws, this.client stays undefined
+// but the error is swallowed and next call tries again with
+// no way to distinguish "never tried" from "tried and failed"
+private async getClient() {
+  if (!this.client) {
+    this.client = new OpenAI({ apiKey });
+  }
+  return this.client;
+}
+
+// ✅ correct — null on failure so retry is possible
+private async getClient() {
+  try {
+    if (!this.client) {
+      this.client = new OpenAI({ apiKey });
+    }
+    return this.client;
+  } catch (err) {
+    this.client = null;
+    throw err;
+  }
+}
+```
+
 ## git
 
 - commit as `suelo-kiro[bot] <260422584+suelo-kiro[bot]@users.noreply.github.com>`

@@ -46,6 +46,7 @@ async function listContacts(): Promise<void> {
       log(`${name} | ${phone} | ${email} | ${tags}`);
     }
     log(`\n${all.length} contact${all.length === 1 ? '' : 's'}`);
+  // HACK: err typed as any for message access on heterogeneous error shapes
   } catch (err: any) {
     captureError(err, { command: 'contacts list' });
     error(err?.message ?? 'failed to list contacts');
@@ -87,6 +88,7 @@ async function addContact(args: string[]): Promise<void> {
     } else {
       log(`added: ${created.name} — ${created.phone}${created.email ? ` — ${created.email}` : ''}`);
     }
+  // HACK: err typed as any for message access on heterogeneous error shapes
   } catch (err: any) {
     captureError(err, { command: 'contacts add' });
     error(err?.message ?? 'failed to add contact');
@@ -132,6 +134,7 @@ async function importContacts(args: string[]): Promise<void> {
         log(`  + ${c.name}${c.phone ? ` — ${c.phone}` : ''}${c.email ? ` — ${c.email}` : ''}`);
       }
     }
+  // HACK: err typed as any for status code access on heterogeneous error shapes
   } catch (err: any) {
     captureError(err, { command: 'contacts import' });
     if (err?.status === 401) {

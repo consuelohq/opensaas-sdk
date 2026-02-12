@@ -22,6 +22,7 @@ function parseTranscript(content: string): Message[] {
 }
 
 export async function analyticsCommand(callSid: string, opts: { transcript?: string } = {}): Promise<void> {
+  try {
   if (!opts.transcript) {
     error('provide a transcript: consuelo analytics --transcript <file> [callSid]');
     process.exit(1);
@@ -51,8 +52,6 @@ export async function analyticsCommand(callSid: string, opts: { transcript?: str
     provider: config.llmProvider ?? 'groq',
     apiKey: config.llmApiKey,
   });
-
-  try {
     const result = await analytics.analyzeCall(messages, {
       callSid: callSid || undefined,
       userId: 'cli',
@@ -106,6 +105,7 @@ export async function analyticsCommand(callSid: string, opts: { transcript?: str
       log('action items:');
       result.action_items.forEach((a) => log(`  • ${a}`));
     }
+  // HACK: err typed as any for status code access on heterogeneous error shapes
   } catch (err: any) {
     captureError(err, { command: 'analytics' });
     if (err?.status === 401) {

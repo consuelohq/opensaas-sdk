@@ -85,6 +85,7 @@ export async function coachCommand(opts: { transcript?: string }): Promise<void>
       const m = result.performance_metrics;
       log(`talk ratio: ${Math.round(m.talk_ratio * 100)}% | questions: ${m.questions_asked} | objections handled: ${m.objections_handled}`);
     }
+  // HACK: err typed as any for status code access on heterogeneous error shapes
   } catch (err: any) {
     captureError(err, { command: 'coach' });
     if (err?.status === 401) {

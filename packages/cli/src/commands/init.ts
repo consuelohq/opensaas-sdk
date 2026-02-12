@@ -12,6 +12,7 @@ import { setupWhisper, type WhisperModelSize } from '../provisioning/whisper.js'
 const logger = createLogger('CLI:Init');
 
 export async function initCommand(opts: { managed?: boolean }): Promise<void> {
+  try {
   printBanner();
 
   // Quick path for --managed flag
@@ -42,6 +43,10 @@ export async function initCommand(opts: { managed?: boolean }): Promise<void> {
   }
 
   printNextSteps(deploymentType);
+  } catch (err) {
+    captureError(err, { command: 'init' });
+    throw err;
+  }
 }
 
 async function handleHostedSetup(): Promise<void> {
@@ -61,6 +66,7 @@ async function handleHostedSetup(): Promise<void> {
 }
 
 async function handleSelfHostedSetup(): Promise<void> {
+  try {
   // Database setup first
   const { dbChoice } = await inquirer.prompt<{ dbChoice: 'docker' | 'connection' }>([
     {
@@ -178,6 +184,10 @@ async function handleSelfHostedSetup(): Promise<void> {
   // Generate docker-compose.yml and .env.example
   generateDockerCompose();
   success('Docker files generated');
+  } catch (err) {
+    captureError(err, { command: 'init' });
+    throw err;
+  }
 }
 
 function printNextSteps(deploymentType: 'hosted' | 'self-hosted'): void {

@@ -56,7 +56,7 @@ export async function setupWhisper(modelSize: WhisperModelSize): Promise<string>
   return modelPath;
 }
 
-async function downloadWithProgress(
+function downloadWithProgress(
   url: string,
   dest: string,
   totalBytes: number,

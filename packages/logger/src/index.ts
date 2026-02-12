@@ -95,7 +95,7 @@ export class Logger {
 
   child(component: string): Logger {
     const child = new Logger(`${this.component}:${component}`, this.minLevel);
-    child.transports = this.transports;
+    child.transports = [...this.transports];
     return child;
   }
 }

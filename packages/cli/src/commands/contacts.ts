@@ -46,10 +46,9 @@ async function listContacts(): Promise<void> {
       log(`${name} | ${phone} | ${email} | ${tags}`);
     }
     log(`\n${all.length} contact${all.length === 1 ? '' : 's'}`);
-  // HACK: err typed as any for message access on heterogeneous error shapes
-  } catch (err: any) {
+  } catch (err: unknown) {
     captureError(err, { command: 'contacts list' });
-    error(err?.message ?? 'failed to list contacts');
+    error(err instanceof Error ? err.message : 'failed to list contacts');
     process.exit(1);
   }
 }
@@ -88,10 +87,9 @@ async function addContact(args: string[]): Promise<void> {
     } else {
       log(`added: ${created.name} — ${created.phone}${created.email ? ` — ${created.email}` : ''}`);
     }
-  // HACK: err typed as any for message access on heterogeneous error shapes
-  } catch (err: any) {
+  } catch (err: unknown) {
     captureError(err, { command: 'contacts add' });
-    error(err?.message ?? 'failed to add contact');
+    error(err instanceof Error ? err.message : 'failed to add contact');
     process.exit(1);
   }
 }
@@ -134,15 +132,15 @@ async function importContacts(args: string[]): Promise<void> {
         log(`  + ${c.name}${c.phone ? ` — ${c.phone}` : ''}${c.email ? ` — ${c.email}` : ''}`);
       }
     }
-  // HACK: err typed as any for status code access on heterogeneous error shapes
-  } catch (err: any) {
+  } catch (err: unknown) {
     captureError(err, { command: 'contacts import' });
-    if (err?.status === 401) {
+    const status = err instanceof Object && 'status' in err ? (err as { status: number }).status : undefined;
+    if (status === 401) {
       error('invalid API key — run `consuelo init` to update');
-    } else if (err?.status === 429) {
+    } else if (status === 429) {
       error('rate limited — try again in a moment');
     } else {
-      error(err?.message ?? 'import failed');
+      error(err instanceof Error ? err.message : 'import failed');
     }
     process.exit(1);
   }

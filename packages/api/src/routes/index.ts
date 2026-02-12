@@ -1,4 +1,5 @@
 import { errorHandler } from '../middleware/error-handler.js';
+import type { ApiRequest, ApiResponse } from '../types.js';
 
 /** Route descriptor — framework-agnostic */
 export interface RouteDefinition {

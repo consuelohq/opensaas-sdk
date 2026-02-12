@@ -62,7 +62,6 @@ async function downloadWithProgress(
   totalBytes: number,
   onProgress: (percent: number) => void
 ): Promise<void> {
-  try {
   return new Promise((resolve, reject) => {
     const file = fs.createWriteStream(dest);
     let downloaded = 0;
@@ -88,13 +87,11 @@ async function downloadWithProgress(
           file.close();
           resolve();
         });
-      }).on('error', reject);
+      }).on('error', (err) => {
+        reject(new Error(`Whisper model download error: ${err.message}`, { cause: err }));
+      });
     };
 
     request(url);
   });
-  } catch (err) {
-    const msg = err instanceof Error ? err.message : 'download failed';
-    throw new Error(`Whisper model download error: ${msg}`, { cause: err });
-  }
 }

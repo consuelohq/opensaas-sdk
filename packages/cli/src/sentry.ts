@@ -7,8 +7,6 @@ export function initSentry(): void {
   const dsn = process.env.SENTRY_DSN;
   if (!dsn || process.argv.includes('--no-telemetry')) return;
 
-  const config = loadConfig();
-
   Sentry.init({
     dsn,
     release: process.env.npm_package_version ?? '0.0.1',
@@ -24,6 +22,7 @@ export function initSentry(): void {
     },
   });
 
+  const config = loadConfig();
   Sentry.setTag('managed', String(config.managed ?? false));
   initialized = true;
 }

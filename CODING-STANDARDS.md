@@ -204,7 +204,7 @@ use these consistently across all packages:
 
 ## code review checklist
 
-every PR gets reviewed against these rules. automated checks enforce the first 5.
+every PR gets reviewed against these rules. `scripts/code-review.sh` (also `npm run review`) enforces all 13 automatically.
 
 ### mandatory rules
 
@@ -212,10 +212,15 @@ every PR gets reviewed against these rules. automated checks enforce the first 5
 2. **SENTRY** — HTTP errors and caught exceptions have sentry tracking
 3. **PHONE_NORM** — phone comparisons use `normalizePhone()`
 4. **SQL_PARAM** — all SQL queries use parameterized values, never string interpolation
-5. **ERROR_HANDLING** — all async operations have try/catch with meaningful error messages
+5. **ERROR_HANDLING** — async functions with `await` must have try/catch within 30 lines
 6. **TYPE_SAFETY** — no `any` types without a `// HACK:` comment explaining why
-7. **OPTIONAL_IMPORT** — peer dependencies must use lazy `await import()`, never top-level `import`
-8. **STUB_HANDLER** — route handlers must return real data or explicit 501, not hardcoded fakes
+7. **SECRETS** — no hardcoded API keys, tokens, or passwords (skips `process.env` and type annotations)
+8. **TODO_FIXME** — bare `TODO` or `FIXME` must include a ticket reference like `DEV-123`
+9. **IMPORT_SAFETY** — no wildcard `import *` (except builtins like fs, path, os and Sentry)
+10. **ROUTE_ORDER** — literal routes must come before param routes (`:id`) in the same prefix
+11. **CATCH_TYPING** — `catch (err)` must have `: unknown` type annotation
+12. **OPTIONAL_IMPORT** — peer dependencies must use lazy `await import()`, never top-level `import`
+13. **STUB_HANDLER** — route handlers must return real data or explicit 501, not hardcoded fakes
 
 ### review triggers
 

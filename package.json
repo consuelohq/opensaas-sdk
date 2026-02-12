@@ -10,6 +10,7 @@
     "build": "turbo build",
     "dev": "turbo dev",
     "lint": "eslint packages/*/src/**/*.ts",
+    "review": "bash scripts/code-review.sh",
     "clean": "turbo clean",
     "typecheck": "turbo typecheck",
     "prepare": "husky"

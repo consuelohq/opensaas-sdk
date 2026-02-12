@@ -37,6 +37,26 @@ opensaas is an open-source sales infrastructure SDK. monorepo with 9 packages:
 6. **config lives at `~/.consuelo/config.json`** — loaded via `loadConfig()` from `packages/cli/src/config.ts`
 7. **error format is consistent** — API: `{ error: { code, message } }`, CLI: `error()` + `process.exit(1)`
 
+## pre-push code review — 13 automated checks
+
+`scripts/code-review.sh` (also `npm run review`) runs on every push. all 13 must pass:
+
+| # | check | what it catches |
+|---|-------|-----------------|
+| 1 | **LOGGING** | `console.*` usage (except output.ts and logger) |
+| 2 | **SENTRY** | HTTP errors or caught exceptions missing sentry tracking |
+| 3 | **PHONE_NORM** | `.phone ===` or `.phoneNumber ===` without `normalizePhone()` |
+| 4 | **SQL_PARAM** | template literals in `.query()` calls |
+| 5 | **ERROR_HANDLING** | async functions with `await` but no `try/catch` within 30 lines |
+| 6 | **TYPE_SAFETY** | `: any`, `as any`, `<any>` without `// HACK:` comment |
+| 7 | **SECRETS** | hardcoded API keys, tokens, passwords (skips `process.env` and type annotations) |
+| 8 | **TODO_FIXME** | bare `TODO` or `FIXME` without a ticket reference like `DEV-123` |
+| 9 | **IMPORT_SAFETY** | wildcard `import *` (except builtins like fs, path, os and Sentry) |
+| 10 | **ROUTE_ORDER** | param routes (`:id`) registered before literal routes in the same prefix |
+| 11 | **CATCH_TYPING** | `catch (err)` without `: unknown` type annotation |
+| 12 | **OPTIONAL_IMPORT** | top-level `import` of `peerDependencies` (must use lazy `await import()`) |
+| 13 | **STUB_HANDLER** | route handlers returning hardcoded fake data without `// STUB:` comment |
+
 ## route ordering
 
 literal routes MUST come before param routes in the same prefix group. the framework registers routes in array order — first match wins.

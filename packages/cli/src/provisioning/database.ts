@@ -57,17 +57,17 @@ async function waitForPostgres(maxAttempts = 30): Promise<void> {
 }
 
 export async function validateConnectionString(url: string): Promise<boolean> {
-  const spin = ora('Testing connection...').start();
+  const spin = ora('Validating connection string...').start();
   try {
-    // basic format check
-    if (!url.startsWith('postgres://') && !url.startsWith('postgresql://')) {
-      spin.fail('Invalid connection string format');
+    const parsed = new URL(url);
+    if (parsed.protocol !== 'postgres:' && parsed.protocol !== 'postgresql:') {
+      spin.fail('Invalid connection string format — must start with postgres:// or postgresql://');
       return false;
     }
-    spin.succeed('Connection string valid');
+    spin.succeed('Connection string format valid');
     return true;
   } catch {
-    spin.fail('Connection failed');
+    spin.fail('Invalid connection string format');
     return false;
   }
 }

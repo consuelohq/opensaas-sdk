@@ -41,6 +41,10 @@ export function authenticateHosted(): Promise<AuthResult> {
       }
     });
 
+    server.on('error', (err) => {
+      reject(new Error(`Failed to start auth server: ${err.message}`));
+    });
+
     server.listen(0, '127.0.0.1', () => {
       const { port } = server.address() as AddressInfo;
       const callbackUrl = `http://localhost:${port}/callback`;

@@ -27,10 +27,6 @@ export function success(msg: string): void {
   logger.info(`${chalk.green('✓')} ${msg}`);
 }
 
-export function error(msg: string): void {
-  logger.error(`${chalk.red('✗')} ${msg}`);
-}
-
 export function info(msg: string): void {
   logger.info(`${chalk.blue('ℹ')} ${msg}`);
 }

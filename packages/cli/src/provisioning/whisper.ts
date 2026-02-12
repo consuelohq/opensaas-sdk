@@ -31,10 +31,16 @@ export async function setupWhisper(modelSize: WhisperModelSize): Promise<string>
   fs.mkdirSync(MODELS_DIR, { recursive: true });
 
   const spinner = ora(`Downloading whisper ${modelSize} model...`).start();
-  await downloadWithProgress(model.url, modelPath, model.bytes, (progress) => {
-    spinner.text = `Downloading whisper ${modelSize} model... ${progress}%`;
-  });
-  spinner.succeed('Model downloaded');
+  try {
+    await downloadWithProgress(model.url, modelPath, model.bytes, (progress) => {
+      spinner.text = `Downloading whisper ${modelSize} model... ${progress}%`;
+    });
+    spinner.succeed('Model downloaded');
+  } catch (err) {
+    spinner.fail('Download failed');
+    try { fs.unlinkSync(modelPath); } catch { /* cleanup best-effort */ }
+    throw err;
+  }
 
   spinner.start('Installing pywhispercpp...');
   try {
@@ -66,6 +72,10 @@ function downloadWithProgress(
     const file = fs.createWriteStream(dest);
     let downloaded = 0;
 
+    file.on('error', (err) => {
+      reject(new Error(`Failed to write model file: ${err.message}`, { cause: err }));
+    });
+
     const request = (targetUrl: string): void => {
       https.get(targetUrl, (response) => {
         if (response.statusCode === 302 || response.statusCode === 301) {
@@ -88,6 +98,7 @@ function downloadWithProgress(
           resolve();
         });
       }).on('error', (err) => {
+        file.close();
         reject(new Error(`Whisper model download error: ${err.message}`, { cause: err }));
       });
     };

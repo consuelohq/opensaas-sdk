@@ -1,17 +1,25 @@
 /** Validate Twilio credentials by calling the API */
 export async function validateTwilio(accountSid: string, authToken: string): Promise<boolean> {
-  const res = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${accountSid}.json`, {
-    headers: { Authorization: 'Basic ' + Buffer.from(`${accountSid}:${authToken}`).toString('base64') },
-  });
-  return res.ok;
+  try {
+    const res = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${accountSid}.json`, {
+      headers: { Authorization: 'Basic ' + Buffer.from(`${accountSid}:${authToken}`).toString('base64') },
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
 }
 
 /** Validate Groq API key */
 export async function validateGroq(apiKey: string): Promise<boolean> {
-  const res = await fetch('https://api.groq.com/openai/v1/models', {
-    headers: { Authorization: `Bearer ${apiKey}` },
-  });
-  return res.ok;
+  try {
+    const res = await fetch('https://api.groq.com/openai/v1/models', {
+      headers: { Authorization: `Bearer ${apiKey}` },
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
 }
 
 /** Validate database connection */

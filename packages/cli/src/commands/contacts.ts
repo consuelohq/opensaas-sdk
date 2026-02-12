@@ -5,7 +5,12 @@ import { log, error, json, isJson } from '../output.js';
 import { captureError } from '../sentry.js';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const contacts = new Contacts();
+
+let _contacts: Contacts | undefined;
+function getContacts(): Contacts {
+  _contacts ??= new Contacts();
+  return _contacts;
+}
 
 export async function contactsCommand(action: string, args: string[]): Promise<void> {
   switch (action) {
@@ -23,7 +28,7 @@ export async function contactsCommand(action: string, args: string[]): Promise<v
 
 async function listContacts(): Promise<void> {
   try {
-    const all = await contacts.list('cli');
+    const all = await getContacts().list('cli');
 
     if (isJson()) {
       json({ contacts: all });
@@ -74,13 +79,13 @@ async function addContact(args: string[]): Promise<void> {
 
   // duplicate check by phone
   try {
-    const existing = await contacts.search(normalized, 'cli');
+    const existing = await getContacts().search(normalized, 'cli');
     if (existing.some((c) => normalizePhone(c.phone) === normalized)) {
       error(`contact with phone ${normalized} already exists`);
       process.exit(1);
     }
 
-    const created = await contacts.create({ name, phone: normalized, email, userId: 'cli' });
+    const created = await getContacts().create({ name, phone: normalized, email, userId: 'cli' });
 
     if (isJson()) {
       json(created);
@@ -122,7 +127,7 @@ async function importContacts(args: string[]): Promise<void> {
   log(`importing from ${file}...`);
 
   try {
-    const imported = await contacts.importDocument(content, config.llmApiKey, 'cli');
+    const imported = await getContacts().importDocument(content, config.llmApiKey, 'cli');
 
     if (isJson()) {
       json({ imported: imported.length, contacts: imported });

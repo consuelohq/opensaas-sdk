@@ -1,6 +1,6 @@
 import inquirer from 'inquirer';
 import { createLogger } from '@consuelo/logger';
-import { printBanner, spinner, success, error, info } from '../utils/ui.js';
+import { printBanner, spinner, success, info } from '../utils/ui.js';
 import { saveConfig } from '../config.js';
 import { captureError } from '../sentry.js';
 import { validateTwilio, validateGroq } from '../validators/index.js';
@@ -60,9 +60,9 @@ async function handleHostedSetup(): Promise<void> {
     generateEnv({ deploymentType: 'hosted', apiKey });
     success('API key saved to .env');
   } catch (err) {
-    captureError(err, { command: 'init' });
     spin.fail((err as Error).message);
-    process.exit(1);
+    captureError(err, { command: 'init' });
+    throw err;
   }
 }
 
@@ -96,7 +96,7 @@ async function handleSelfHostedSetup(): Promise<void> {
     ]);
     const valid = await validateConnectionString(url);
     if (!valid) {
-      process.exit(1);
+      throw new Error('Invalid database connection string');
     }
     databaseUrl = url;
   }
@@ -141,16 +141,14 @@ async function handleSelfHostedSetup(): Promise<void> {
   const twilioValid = await validateTwilio(credentials.twilioAccountSid, credentials.twilioAuthToken);
   if (!twilioValid) {
     spin.fail('Invalid Twilio credentials');
-    error('Check your Account SID and Auth Token at https://console.twilio.com');
-    process.exit(1);
+    throw new Error('Check your Account SID and Auth Token at https://console.twilio.com');
   }
   spin.text = 'Twilio ✓ Validating Groq...';
 
   const groqValid = await validateGroq(credentials.groqApiKey);
   if (!groqValid) {
     spin.fail('Invalid Groq API key');
-    error('Get your API key at https://console.groq.com');
-    process.exit(1);
+    throw new Error('Get your API key at https://console.groq.com');
   }
   spin.succeed('All credentials validated');
 

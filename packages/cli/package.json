@@ -14,10 +14,12 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@consuelo/dialer": "*",
-    "@consuelo/coaching": "*",
     "@consuelo/analytics": "*",
-    "@consuelo/contacts": "*"
+    "@consuelo/coaching": "*",
+    "@consuelo/contacts": "*",
+    "@consuelo/dialer": "*",
+    "@consuelo/logger": "*",
+    "@sentry/node": "^10.38.0"
   },
   "license": "MIT",
   "publishConfig": {

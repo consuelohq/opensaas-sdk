@@ -6,7 +6,10 @@ import { coachCommand } from './commands/coach.js';
 import { contactsCommand } from './commands/contacts.js';
 import { analyticsCommand } from './commands/analytics.js';
 import { statusCommand } from './commands/status.js';
+import { initCliSentry, captureCliError } from './sentry.js';
 import './output.js'; // ensure global types are loaded
+
+initCliSentry();
 
 const args = process.argv.slice(2);
 const flags = new Set(args.filter((a) => a.startsWith('--')));
@@ -61,6 +64,7 @@ function flagValue(flag: string): string | undefined {
 }
 
 main().catch((err) => {
+  captureCliError(err);
   console.error(`error: ${err.message}`);
   process.exit(1);
 });

@@ -19,7 +19,12 @@
     "dist"
   ],
   "license": "MIT",
-  "dependencies": {
-    "posthog-node": "^5.24.15"
+  "peerDependencies": {
+    "posthog-node": ">=5.0.0"
+  },
+  "peerDependenciesMeta": {
+    "posthog-node": {
+      "optional": true
+    }
   }
 }

@@ -48,15 +48,20 @@ export class Analytics {
   }
 
   private async getClient() {
-    if (!this.client) {
-      const apiKey = this.config.apiKey ?? process.env.GROQ_API_KEY ?? process.env.OPENAI_API_KEY;
-      if (!apiKey) throw new Error('No API key provided');
-      const isOpenAI = this.config.provider === 'openai';
-      const baseURL = isOpenAI ? undefined : 'https://api.groq.com/openai/v1';
-      const { default: OpenAI } = await import('openai');
-      this.client = new OpenAI({ apiKey, baseURL });
+    try {
+      if (!this.client) {
+        const apiKey = this.config.apiKey ?? process.env.GROQ_API_KEY ?? process.env.OPENAI_API_KEY;
+        if (!apiKey) throw new Error('No API key provided');
+        const isOpenAI = this.config.provider === 'openai';
+        const baseURL = isOpenAI ? undefined : 'https://api.groq.com/openai/v1';
+        const { default: OpenAI } = await import('openai');
+        this.client = new OpenAI({ apiKey, baseURL });
+      }
+      return this.client;
+    } catch (err) {
+      this.client = null;
+      throw err;
     }
-    return this.client;
   }
 
   /** Generate structured analytics for a call transcript */

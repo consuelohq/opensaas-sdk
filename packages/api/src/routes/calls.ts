@@ -48,7 +48,13 @@ export function callRoutes(): RouteDefinition[] {
       method: 'GET',
       path: '/v1/calls/:id',
       handler: errorHandler(async (req, res) => {
-        res.status(200).json({ callSid: req.params?.id, status: 'in-progress' });
+        const callSid = req.params?.id;
+        if (!callSid) {
+          res.status(400).json({ error: { code: 'INVALID_REQUEST', message: 'Missing call ID' } });
+          return;
+        }
+        const completed = await dialer.isCallCompleted(callSid);
+        res.status(200).json({ callSid, status: completed ? 'completed' : 'in-progress' });
       }),
     },
     {

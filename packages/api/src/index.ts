@@ -15,6 +15,6 @@ export type { RouteDefinition } from './routes/index.js';
 // Types
 export type { ApiConfig, ApiKeyContext, ApiError, ApiRequest, ApiResponse } from './types.js';
 
-// Sentry
-export { initSentry, SentryTransport, Sentry } from './sentry.js';
+// Sentry — re-exported from dedicated module; consumers should import
+// from '@consuelo/api/sentry' or ensure @sentry/node is installed.
 export type { SentryConfig } from './sentry.js';

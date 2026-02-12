@@ -1,4 +1,4 @@
-import { Contacts, parseDocument } from '@consuelo/contacts';
+import { Contacts } from '@consuelo/contacts';
 import { errorHandler } from '../middleware/error-handler.js';
 import type { RouteDefinition } from './index.js';
 
@@ -70,25 +70,7 @@ export function contactRoutes(): RouteDefinition[] {
         }
 
         const groqApiKey = process.env.GROQ_API_KEY ?? '';
-        const result = await parseDocument(body.content, groqApiKey);
-
-        if (result.errors.length > 0) {
-          res.status(400).json({ error: { code: 'PARSE_ERROR', message: result.errors.join(', ') } });
-          return;
-        }
-
-        const created = [];
-        for (const parsed of result.contacts) {
-          const contact = await contacts.create({
-            name: parsed.name,
-            phone: parsed.phone ?? '',
-            email: parsed.email,
-            company: parsed.company,
-            userId: req.apiKeyContext?.userId,
-          });
-          created.push(contact);
-        }
-
+        const created = await contacts.importDocument(body.content, groqApiKey, req.apiKeyContext?.userId);
         res.status(200).json({ imported: created.length, contacts: created });
       }),
     },

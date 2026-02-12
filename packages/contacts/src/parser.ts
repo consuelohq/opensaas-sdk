@@ -1,5 +1,3 @@
-import Groq from 'groq-sdk';
-
 export interface ParsedContact {
   name: string;
   email?: string;
@@ -40,9 +38,9 @@ export async function parseDocument(
     return { contacts: [], errors: ['Empty document'], rawCount: 0 };
   }
 
-  const groq = new Groq({ apiKey: groqApiKey });
-
   try {
+    const { default: Groq } = await import('groq-sdk');
+    const groq = new Groq({ apiKey: groqApiKey });
     const response = await groq.chat.completions.create({
       model: 'llama-3.1-70b-versatile',
       messages: [{ role: 'user', content: EXTRACTION_PROMPT + content }],

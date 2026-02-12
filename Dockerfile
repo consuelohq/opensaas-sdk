@@ -18,7 +18,11 @@ COPY packages/coaching ./packages/coaching
 COPY packages/contacts ./packages/contacts
 COPY packages/dialer ./packages/dialer
 COPY packages/logger ./packages/logger
-RUN npm run build --workspaces
+RUN npm run build --workspace=packages/logger \
+    --workspace=packages/dialer \
+    --workspace=packages/coaching \
+    --workspace=packages/contacts \
+    --workspace=packages/api
 
 # Production stage
 FROM node:20-alpine AS runner

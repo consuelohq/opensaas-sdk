@@ -15,6 +15,11 @@
     "build": "tsc",
     "dev": "tsc --watch"
   },
-  "files": ["dist"],
-  "license": "MIT"
+  "files": [
+    "dist"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "posthog-node": "^5.24.15"
+  }
 }

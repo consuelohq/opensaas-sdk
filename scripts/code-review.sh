@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# pre-push code review — enforces the 6 mandatory rules from CODING-STANDARDS.md
+# pre-push code review — enforces 9 mandatory rules from CODING-STANDARDS.md
 # runs on staged changes vs main. exit 1 = block push.
 set -euo pipefail
 
@@ -127,8 +127,55 @@ if [ $FAIL -eq 0 ]; then echo -e "${GREEN}PASS${NC}"; PASS=$((PASS + 1))
 else echo -e "${RED}FAIL${NC}"; fi
 TYPE_FAIL=$FAIL
 
+# 7. SECRETS — no hardcoded keys, tokens, or passwords
+echo -n "  SECRETS .......... "
+FAIL=0
+while IFS= read -r file; do
+  while IFS=: read -r lineno line; do
+    # skip env lookups and type annotations
+    echo "$line" | grep -qE 'process\.env|getenv|\.env\b|: string|apiKey\?' && continue
+    report "SECRETS" "$file" "$lineno" "possible hardcoded secret"
+  done < <(grep -nE "(api[_-]?key|secret|password|token|bearer)\s*[:=]\s*['\"][A-Za-z0-9]" "$file" 2>/dev/null | grep -iv "type\|interface\|placeholder\|example\|TODO\|config\.\|process\.env" || true)
+done <<< "$CHANGED_FILES"
+if [ $FAIL -eq 0 ]; then echo -e "${GREEN}PASS${NC}"; PASS=$((PASS + 1))
+else echo -e "${RED}FAIL${NC}"; fi
+SECRETS_FAIL=$FAIL
+
+# 8. TODO_FIXME — TODOs must reference a ticket (TODO(DEV-xxx))
+echo -n "  TODO_FIXME ....... "
+FAIL=0
+while IFS= read -r file; do
+  while IFS=: read -r lineno line; do
+    # allow TODO(DEV-xxx) or FIXME(DEV-xxx) or TODO: DEV-xxx
+    echo "$line" | grep -qE '(TODO|FIXME)\s*[\(:]?\s*DEV-[0-9]+' && continue
+    report "TODO_FIXME" "$file" "$lineno" "TODO/FIXME without ticket ref — use TODO(DEV-xxx)"
+  done < <(grep -n '\bTODO\b\|\bFIXME\b' "$file" 2>/dev/null || true)
+done <<< "$CHANGED_FILES"
+if [ $FAIL -eq 0 ]; then echo -e "${GREEN}PASS${NC}"; PASS=$((PASS + 1))
+else echo -e "${RED}FAIL${NC}"; fi
+TODO_FAIL=$FAIL
+
+# 9. IMPORT_SAFETY — no require() or import * in .ts files
+echo -n "  IMPORT_SAFETY .... "
+FAIL=0
+while IFS= read -r file; do
+  while IFS=: read -r lineno line; do
+    echo "$line" | grep -q "eslint-disable" && continue
+    # allow import * for node builtins and Sentry
+    echo "$line" | grep -qE "import \* as (fs|path|os|url|http|https|crypto|stream|util|child_process|Sentry)\b" && continue
+    if echo "$line" | grep -q "require("; then
+      report "IMPORT_SAFETY" "$file" "$lineno" "require() in .ts — use import"
+    else
+      report "IMPORT_SAFETY" "$file" "$lineno" "import * — use named imports"
+    fi
+  done < <(grep -nE '\brequire\s*\(|import \* as' "$file" 2>/dev/null | grep -v "// eslint-disable" || true)
+done <<< "$CHANGED_FILES"
+if [ $FAIL -eq 0 ]; then echo -e "${GREEN}PASS${NC}"; PASS=$((PASS + 1))
+else echo -e "${RED}FAIL${NC}"; fi
+IMPORT_FAIL=$FAIL
+
 # summary
-TOTAL_FAIL=$((LOGGING_FAIL + SENTRY_FAIL + PHONE_FAIL + SQL_FAIL + ERROR_FAIL + TYPE_FAIL))
+TOTAL_FAIL=$((LOGGING_FAIL + SENTRY_FAIL + PHONE_FAIL + SQL_FAIL + ERROR_FAIL + TYPE_FAIL + SECRETS_FAIL + TODO_FAIL + IMPORT_FAIL))
 echo ""
 if [ $TOTAL_FAIL -gt 0 ]; then
   echo -e "${BOLD}violations:${NC}"
@@ -137,6 +184,6 @@ if [ $TOTAL_FAIL -gt 0 ]; then
   echo -e "see CODING-STANDARDS.md for details."
   exit 1
 else
-  echo -e "${GREEN}${BOLD}ALL CHECKS PASSED${NC} (${PASS}/6)"
+  echo -e "${GREEN}${BOLD}ALL CHECKS PASSED${NC} (${PASS}/9)"
   exit 0
 fi

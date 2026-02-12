@@ -2,67 +2,60 @@ import { Dialer } from '@consuelo/dialer';
 import { loadConfig } from '../config.js';
 import { log, error, json, isJson } from '../output.js';
 
-const E164_RE = /^\+[1-9]\d{1,14}$/;
+const E164_RE = /^\+1\d{10}$/;
 
 export async function callCommand(number: string): Promise<void> {
   if (!number) {
-    error('phone number required — usage: consuelo call <number>');
+    error('provide a number: consuelo call <number>');
     process.exit(1);
   }
 
-  if (!E164_RE.test(number)) {
-    error(`invalid phone number "${number}" — must be E.164 format (e.g. +15551234567)`);
+  // normalize: add +1 if bare 10-digit
+  let to = number.replace(/[\s()-]/g, '');
+  if (/^\d{10}$/.test(to)) to = `+1${to}`;
+  else if (/^1\d{10}$/.test(to)) to = `+${to}`;
+
+  if (!E164_RE.test(to)) {
+    error(`invalid phone number: ${number} — expected US format like +15551234567`);
     process.exit(1);
   }
 
   const config = loadConfig();
-
   if (!config.twilioAccountSid || !config.twilioAuthToken) {
-    if (!config.managed) {
-      error('not configured — run `consuelo init` first');
-      process.exit(1);
-    }
+    error('not configured — run `consuelo init` to set your Twilio credentials');
+    process.exit(1);
   }
+  if (!config.twilioPhoneNumber) {
+    error('no phone number configured — run `consuelo init` to set your Twilio number');
+    process.exit(1);
+  }
+
+  log(`calling ${to}...`);
 
   const dialer = new Dialer({
     credentials: {
-      accountSid: config.twilioAccountSid!,
-      authToken: config.twilioAuthToken!,
+      accountSid: config.twilioAccountSid,
+      authToken: config.twilioAuthToken,
     },
     defaultNumber: config.twilioPhoneNumber,
   });
 
-  log(`calling ${number}...`);
-
-  let result;
-  try {
-    result = await dialer.dial({
-      to: number,
-      from: config.twilioPhoneNumber ?? '',
-      userId: 'cli',
-    });
-  } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : String(err);
-    if (isJson()) {
-      json({ success: false, error: msg });
-    } else {
-      error(msg);
-    }
-    process.exit(1);
-  }
+  const result = await dialer.dial({
+    to,
+    from: config.twilioPhoneNumber,
+    userId: 'cli',
+  });
 
   if (!result.success) {
-    if (isJson()) {
-      json({ success: false, error: result.error });
-    } else {
-      error(result.error ?? 'call failed');
-    }
+    error(result.error ?? 'call failed');
     process.exit(1);
   }
 
   if (isJson()) {
-    json({ success: true, callSid: result.callSid, selectionMethod: result.selectionMethod });
+    json({ callSid: result.callSid, to, from: result.fromNumber, status: 'initiated' });
   } else {
-    log(`connected — callSid: ${result.callSid}`);
+    log(`call initiated — sid: ${result.callSid}`);
+    log(`from: ${result.fromNumber ?? config.twilioPhoneNumber}`);
+    log(`to: ${to}`);
   }
 }

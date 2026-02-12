@@ -5,7 +5,7 @@
 # scopes: cli, api, dialer, coaching, contacts, analytics, sdk, metering, workspace
 
 MSG=$(cat "$1")
-PATTERN='^(feat|fix|refactor|docs|test|chore)(\((cli|api|dialer|coaching|contacts|analytics|sdk|metering|workspace|review)\))?: .+'
+PATTERN='^(feat|fix|refactor|docs|test|chore)(\((cli|api|dialer|coaching|contacts|analytics|sdk|metering|workspace|logger|review)\))?: .+'
 
 if ! echo "$MSG" | grep -qE "$PATTERN"; then
   echo ""
@@ -13,7 +13,7 @@ if ! echo "$MSG" | grep -qE "$PATTERN"; then
   echo ""
   echo "  expected: type(scope): description"
   echo "  types:    feat, fix, refactor, docs, test, chore"
-  echo "  scopes:   cli, api, dialer, coaching, contacts, analytics, sdk, metering, workspace"
+  echo "  scopes:   cli, api, dialer, coaching, contacts, analytics, sdk, metering, workspace, logger"
   echo ""
   echo "  examples:"
   echo "    feat(cli): add --json flag to status command"

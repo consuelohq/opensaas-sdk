@@ -1,5 +1,11 @@
 #!/usr/bin/env bash
-# pre-commit: run eslint on staged .ts files
+# pre-commit: lint + typecheck staged .ts files
+
 STAGED=$(git diff --cached --name-only --diff-filter=ACM -- 'packages/*/src/**/*.ts')
 [ -z "$STAGED" ] && exit 0
-npx eslint $STAGED
+
+# eslint on staged files
+npx eslint $STAGED || exit 1
+
+# typecheck all packages (tsc needs full context, can't check individual files)
+npx turbo typecheck || exit 1

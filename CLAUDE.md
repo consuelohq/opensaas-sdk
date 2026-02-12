@@ -108,6 +108,25 @@ catch (err: any) {
 }
 ```
 
+## git hooks (husky)
+
+three hooks run automatically — your code must pass all of them:
+
+| hook | when | what it does |
+|------|------|-------------|
+| `commit-msg` | every commit | enforces `type(scope): description` format |
+| `pre-commit` | every commit | runs eslint + `turbo typecheck` on staged .ts files |
+| `pre-push` | every push | runs `scripts/code-review.sh` (11 checks) |
+
+**if a hook blocks you:**
+- commit-msg → fix your commit message format
+- pre-commit → fix lint/type errors before committing
+- pre-push → fix code review violations before pushing
+
+**allowed commit scopes:** cli, api, dialer, coaching, contacts, analytics, sdk, metering, workspace, logger
+
+**do not skip hooks** with `--no-verify`. fix the issue instead.
+
 ## git
 
 - commit as `suelo-kiro[bot] <260422584+suelo-kiro[bot]@users.noreply.github.com>`

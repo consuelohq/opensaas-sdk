@@ -1,4 +1,4 @@
-import type { Contact, Queue, QueueResult, StorageProvider } from '../types.js';
+import type { Contact, Queue, StorageProvider } from '../types.js';
 
 /** In-memory storage provider — useful for testing and simple setups */
 export class MemoryProvider implements StorageProvider {

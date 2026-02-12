@@ -8,10 +8,11 @@ export interface RouteDefinition {
   handler: (req: ApiRequest, res: ApiResponse) => Promise<void>;
 }
 
-// Re-export route modules
-export { callRoutes } from './calls.js';
-export { coachingRoutes } from './coaching.js';
-export { contactRoutes } from './contacts.js';
+// Import + re-export route modules
+import { callRoutes } from './calls.js';
+import { coachingRoutes } from './coaching.js';
+import { contactRoutes } from './contacts.js';
+export { callRoutes, coachingRoutes, contactRoutes };
 
 /** /v1/analytics routes */
 export function analyticsRoutes(): RouteDefinition[] {

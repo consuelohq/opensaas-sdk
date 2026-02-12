@@ -1,6 +1,7 @@
 import inquirer from 'inquirer';
 import { createLogger } from '@consuelo/logger';
 import { printBanner, spinner, success, error, info } from '../utils/ui.js';
+import { saveConfig } from '../config.js';
 import { captureError } from '../sentry.js';
 import { validateTwilio, validateGroq } from '../validators/index.js';
 import { generateEnv } from '../generators/env.js';
@@ -154,6 +155,13 @@ async function handleSelfHostedSetup(): Promise<void> {
   spin.succeed('All credentials validated');
 
   generateEnv({ deploymentType: 'self-hosted', databaseUrl, ...credentials });
+  saveConfig({
+    twilioAccountSid: credentials.twilioAccountSid,
+    twilioAuthToken: credentials.twilioAuthToken,
+    twilioPhoneNumber: credentials.twilioPhoneNumber,
+    llmProvider: 'groq',
+    llmApiKey: credentials.groqApiKey,
+  });
   success('Configuration saved to .env');
 
   // Optional: Local Whisper STT

@@ -11,6 +11,13 @@ interface CallBody {
 
 /** /v1/calls routes wired to @consuelo/dialer */
 export function callRoutes(): RouteDefinition[] {
+  const dialer = new Dialer({
+    credentials: {
+      accountSid: process.env.TWILIO_ACCOUNT_SID ?? '',
+      authToken: process.env.TWILIO_AUTH_TOKEN ?? '',
+    },
+  });
+
   return [
     {
       method: 'POST',
@@ -21,13 +28,6 @@ export function callRoutes(): RouteDefinition[] {
           res.status(400).json({ error: { code: 'INVALID_REQUEST', message: 'Missing "to" field' } });
           return;
         }
-
-        const dialer = new Dialer({
-          credentials: {
-            accountSid: process.env.TWILIO_ACCOUNT_SID ?? '',
-            authToken: process.env.TWILIO_AUTH_TOKEN ?? '',
-          },
-        });
 
         const result = await dialer.dial({
           to: body.to,
@@ -60,13 +60,6 @@ export function callRoutes(): RouteDefinition[] {
           res.status(400).json({ error: { code: 'INVALID_REQUEST', message: 'Missing call ID' } });
           return;
         }
-
-        const dialer = new Dialer({
-          credentials: {
-            accountSid: process.env.TWILIO_ACCOUNT_SID ?? '',
-            authToken: process.env.TWILIO_AUTH_TOKEN ?? '',
-          },
-        });
 
         const result = await dialer.hangup(callSid);
         if (!result.success) {

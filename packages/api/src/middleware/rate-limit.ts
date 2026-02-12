@@ -6,6 +6,15 @@ import type { ApiRequest, ApiResponse } from '../types.js';
 export function rateLimitMiddleware(max = 100, windowMs = 60_000) {
   const hits = new Map<string, { count: number; resetAt: number }>();
 
+  // Periodically clean up expired entries to prevent memory leaks
+  const cleanup = setInterval(() => {
+    const now = Date.now();
+    for (const [key, entry] of hits) {
+      if (now > entry.resetAt) hits.delete(key);
+    }
+  }, windowMs);
+  cleanup.unref();
+
   return (req: ApiRequest, res: ApiResponse, next: () => void) => {
     const key = req.headers['authorization'] ?? req.headers['x-forwarded-for'] ?? 'anon';
     const now = Date.now();

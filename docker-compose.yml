@@ -2,8 +2,6 @@
 # Usage: docker-compose up -d
 # Docs: https://opensaas.dev/docs/self-hosted
 
-version: '3.8'
-
 services:
   # PostgreSQL database
   postgres:

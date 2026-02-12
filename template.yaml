@@ -27,7 +27,7 @@ Resources:
           TWILIO_ACCOUNT_SID: !Ref TwilioAccountSid
           TWILIO_AUTH_TOKEN: !Ref TwilioAuthToken
           GROQ_API_KEY: !Ref GroqApiKey
-          DATABASE_URL: !Sub 'postgresql://${Database.Endpoint.Address}:5432/opensaas'
+          DATABASE_URL: !Sub 'postgresql://opensaas:{{resolve:secretsmanager:opensaas-db-password}}@${Database.Endpoint.Address}:5432/opensaas'
       Events:
         Api:
           Type: HttpApi
@@ -37,6 +37,7 @@ Resources:
 
   Database:
     Type: AWS::RDS::DBInstance
+    DeletionPolicy: Retain
     Properties:
       DBInstanceClass: db.t3.micro
       Engine: postgres

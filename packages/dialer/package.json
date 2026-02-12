@@ -19,6 +19,9 @@
       "optional": true
     }
   },
+  "devDependencies": {
+    "twilio": "^5.12.1"
+  },
   "publishConfig": {
     "access": "public"
   }

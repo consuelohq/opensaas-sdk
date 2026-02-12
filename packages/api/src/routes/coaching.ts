@@ -16,6 +16,8 @@ interface AnalyzeBody {
 
 /** /v1/coaching routes wired to @consuelo/coaching */
 export function coachingRoutes(): RouteDefinition[] {
+  const coach = new Coach({ apiKey: process.env.GROQ_API_KEY ?? '' });
+
   return [
     {
       method: 'POST',
@@ -27,7 +29,6 @@ export function coachingRoutes(): RouteDefinition[] {
           return;
         }
 
-        const coach = new Coach({ apiKey: process.env.GROQ_API_KEY ?? '' });
         const result = await coach.coach(body.messages, { contextChunks: body.contextChunks });
         res.status(200).json(result);
       }),
@@ -42,7 +43,6 @@ export function coachingRoutes(): RouteDefinition[] {
           return;
         }
 
-        const coach = new Coach({ apiKey: process.env.GROQ_API_KEY ?? '' });
         const result = await coach.analyzeCall(body.messages, {
           callSid: body.callSid,
           userId: req.apiKeyContext?.userId,

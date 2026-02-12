@@ -51,6 +51,16 @@ export function contactRoutes(): RouteDefinition[] {
     },
     {
       method: 'GET',
+      path: '/v1/contacts/search',
+      handler: errorHandler(async (req, res) => {
+        const query = req.query?.q ?? '';
+        const userId = req.apiKeyContext?.userId;
+        const results = await contacts.search(query, userId);
+        res.status(200).json({ contacts: results });
+      }),
+    },
+    {
+      method: 'GET',
       path: '/v1/contacts/:id',
       handler: errorHandler(async (req, res) => {
         const id = req.params?.id;
@@ -102,16 +112,6 @@ export function contactRoutes(): RouteDefinition[] {
           return;
         }
         res.status(200).json({ deleted: true });
-      }),
-    },
-    {
-      method: 'GET',
-      path: '/v1/contacts/search',
-      handler: errorHandler(async (req, res) => {
-        const query = req.query?.q ?? '';
-        const userId = req.apiKeyContext?.userId;
-        const results = await contacts.search(query, userId);
-        res.status(200).json({ contacts: results });
       }),
     },
     {

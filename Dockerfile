@@ -5,13 +5,20 @@
 FROM node:20-alpine AS builder
 WORKDIR /app
 
-COPY package*.json ./
+COPY package*.json tsconfig*.json ./
 COPY packages/api/package*.json ./packages/api/
-RUN npm ci --workspace=@consuelo/api
+COPY packages/coaching/package*.json ./packages/coaching/
+COPY packages/contacts/package*.json ./packages/contacts/
+COPY packages/dialer/package*.json ./packages/dialer/
+COPY packages/logger/package*.json ./packages/logger/
+RUN npm ci
 
 COPY packages/api ./packages/api
-COPY tsconfig*.json ./
-RUN npm run build --workspace=@consuelo/api
+COPY packages/coaching ./packages/coaching
+COPY packages/contacts ./packages/contacts
+COPY packages/dialer ./packages/dialer
+COPY packages/logger ./packages/logger
+RUN npm run build --workspaces
 
 # Production stage
 FROM node:20-alpine AS runner

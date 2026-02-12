@@ -1,6 +1,6 @@
 import inquirer from 'inquirer';
 import { createLogger } from '@consuelo/logger';
-import { printBanner, spinner, success, info } from '../utils/ui.js';
+import { printBanner, printRule, printEnd, spinner, success, info } from '../utils/ui.js';
 import { saveConfig } from '../config.js';
 import { captureError } from '../sentry.js';
 import { validateTwilio, validateGroq } from '../validators/index.js';
@@ -31,8 +31,8 @@ export async function initCommand(opts: { managed?: boolean }): Promise<void> {
       name: 'deploymentType',
       message: 'Choose deployment type:',
       choices: [
-        { name: 'Hosted (Consuelo Cloud) - We handle infrastructure', value: 'hosted' },
-        { name: 'Self-hosted - You control everything', value: 'self-hosted' },
+        { name: 'Hosted (Mercury) — we handle infrastructure', value: 'hosted' },
+        { name: 'Self-hosted — you control everything', value: 'self-hosted' },
       ],
     },
   ]);
@@ -44,6 +44,7 @@ export async function initCommand(opts: { managed?: boolean }): Promise<void> {
   }
 
   printNextSteps(deploymentType);
+  printEnd();
   } catch (err: unknown) {
     captureError(err, { command: 'init' });
     throw err;

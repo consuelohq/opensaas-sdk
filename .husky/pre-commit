@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# pre-commit: run eslint on staged .ts files
+STAGED=$(git diff --cached --name-only --diff-filter=ACM -- 'packages/*/src/**/*.ts')
+[ -z "$STAGED" ] && exit 0
+npx eslint $STAGED

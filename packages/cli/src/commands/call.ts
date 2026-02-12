@@ -58,7 +58,7 @@ export async function callCommand(number: string): Promise<void> {
       log(`from: ${result.fromNumber ?? config.twilioPhoneNumber}`);
       log(`to: ${to}`);
     }
-  } catch (err) {
+  } catch (err: unknown) {
     captureError(err, { command: 'call' });
     error((err as Error).message ?? 'call failed');
     process.exit(1);

@@ -36,7 +36,7 @@ export async function setupWhisper(modelSize: WhisperModelSize): Promise<string>
       spinner.text = `Downloading whisper ${modelSize} model... ${progress}%`;
     });
     spinner.succeed('Model downloaded');
-  } catch (err) {
+  } catch (err: unknown) {
     spinner.fail('Download failed');
     try { fs.unlinkSync(modelPath); } catch { /* cleanup best-effort */ }
     throw err;

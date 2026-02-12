@@ -48,17 +48,17 @@ export async function coachCommand(opts: { transcript?: string }): Promise<void>
     log('');
     if (result.strengths.length) {
       log('strengths:');
-      result.strengths.forEach((s) => log(`  ✓ ${s}`));
+      result.strengths.forEach((s: string) => log(`  ✓ ${s}`));
       log('');
     }
     if (result.improvement_areas.length) {
       log('areas to improve:');
-      result.improvement_areas.forEach((a) => log(`  → ${a}`));
+      result.improvement_areas.forEach((a: string) => log(`  → ${a}`));
       log('');
     }
     if (result.action_items.length) {
       log('action items:');
-      result.action_items.forEach((a) => log(`  • ${a}`));
+      result.action_items.forEach((a: string) => log(`  • ${a}`));
       log('');
     }
     if (result.sentiment_analysis) {

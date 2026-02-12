@@ -44,7 +44,7 @@ export async function initCommand(opts: { managed?: boolean }): Promise<void> {
   }
 
   printNextSteps(deploymentType);
-  } catch (err) {
+  } catch (err: unknown) {
     captureError(err, { command: 'init' });
     throw err;
   }
@@ -59,7 +59,7 @@ async function handleHostedSetup(): Promise<void> {
 
     generateEnv({ deploymentType: 'hosted', apiKey });
     success('API key saved to .env');
-  } catch (err) {
+  } catch (err: unknown) {
     spin.fail((err as Error).message);
     captureError(err, { command: 'init' });
     throw err;
@@ -190,7 +190,7 @@ async function handleSelfHostedSetup(): Promise<void> {
   // Generate docker-compose.yml and .env.example
   generateDockerCompose();
   success('Docker files generated');
-  } catch (err) {
+  } catch (err: unknown) {
     captureError(err, { command: 'init' });
     throw err;
   }

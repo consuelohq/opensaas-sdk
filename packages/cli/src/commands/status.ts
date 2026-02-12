@@ -18,7 +18,7 @@ export async function statusCommand(): Promise<void> {
         log('not configured — run `consuelo init`');
       }
     }
-  } catch (err) {
+  } catch (err: unknown) {
     captureError(err, { command: 'status' });
     throw err;
   }

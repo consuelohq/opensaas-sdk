@@ -80,7 +80,7 @@ async function addContact(args: string[]): Promise<void> {
   // duplicate check by phone
   try {
     const existing = await getContacts().search(normalized, 'cli');
-    if (existing.some((c) => normalizePhone(c.phone) === normalized)) {
+    if (existing.some((c: { phone: string }) => normalizePhone(c.phone) === normalized)) {
       error(`contact with phone ${normalized} already exists`);
       process.exit(1);
     }

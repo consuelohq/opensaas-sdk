@@ -4,19 +4,17 @@ import { createLogger } from '@consuelo/logger';
 
 const logger = createLogger('CLI:UI');
 
-export const BANNER = `
-  ██████╗ ██████╗ ███████╗███╗   ██╗███████╗ █████╗  █████╗ ███████╗
- ██╔═══██╗██╔══██╗██╔════╝████╗  ██║██╔════╝██╔══██╗██╔══██╗██╔════╝
- ██║   ██║██████╔╝█████╗  ██╔██╗ ██║███████╗███████║███████║███████╗
- ██║   ██║██╔═══╝ ██╔══╝  ██║╚██╗██║╚════██║██╔══██║██╔══██║╚════██║
- ╚██████╔╝██║     ███████╗██║ ╚████║███████║██║  ██║██║  ██║███████║
-  ╚═════╝ ╚═╝     ╚══════╝╚═╝  ╚═══╝╚══════╝╚═╝  ╚═╝╚═╝  ╚═╝╚══════╝
-                                                             v0.1.0
-`;
-
 export function printBanner(): void {
-  logger.info(chalk.cyan(BANNER));
-  logger.info(chalk.dim('Welcome to OpenSaaS! Let\'s get you set up.\n'));
+  const pipe = chalk.dim('│');
+  logger.info('');
+  logger.info(`  ${pipe}`);
+  logger.info(`  ${chalk.white('◆')}  ${chalk.bold.white('┏━┓ ┏━┓ ┏━╸ ┏┓╻ ┏━┓ ┏━┓ ┏━┓ ┏━┓')}`);
+  logger.info(`  ${pipe}  ${chalk.bold.white('┃ ┃ ┣━┛ ┣╸  ┃┗┫ ┗━┓ ┣━┫ ┣━┫ ┗━┓')}`);
+  logger.info(`  ${pipe}  ${chalk.bold.white('┗━┛ ╹   ┗━╸ ╹ ╹ ┗━┛ ╹ ╹ ╹ ╹ ┗━┛')}`);
+  logger.info(`  ${pipe}  ${chalk.dim('made by consuelo')}`);
+  logger.info(`  ${pipe}`);
+  logger.info(`  ${pipe}  ${chalk.white('make more sales.')}`);
+  logger.info(`  ${pipe}`);
 }
 
 export function spinner(text: string): Ora {

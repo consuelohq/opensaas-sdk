@@ -14,3 +14,7 @@ export type { RouteDefinition } from './routes/index.js';
 
 // Types
 export type { ApiConfig, ApiKeyContext, ApiError, ApiRequest, ApiResponse } from './types.js';
+
+// Sentry
+export { initSentry, SentryTransport, Sentry } from './sentry.js';
+export type { SentryConfig } from './sentry.js';

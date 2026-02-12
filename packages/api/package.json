@@ -17,6 +17,8 @@
   "dependencies": {
     "@consuelo/coaching": "^0.0.1",
     "@consuelo/contacts": "^0.0.1",
-    "@consuelo/dialer": "^0.0.1"
+    "@consuelo/dialer": "^0.0.1",
+    "@consuelo/logger": "*",
+    "@sentry/node": "^10.38.0"
   }
 }

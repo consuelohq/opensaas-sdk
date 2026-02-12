@@ -1,6 +1,6 @@
 import inquirer from 'inquirer';
 import { createLogger } from '@consuelo/logger';
-import { printBanner, printRule, printEnd, spinner, success, info } from '../utils/ui.js';
+import { printBanner, printEnd, spinner, success, info } from '../utils/ui.js';
 import { saveConfig } from '../config.js';
 import { captureError } from '../sentry.js';
 import { validateTwilio, validateGroq } from '../validators/index.js';
@@ -61,7 +61,7 @@ async function handleHostedSetup(): Promise<void> {
     generateEnv({ deploymentType: 'hosted', apiKey });
     success('API key saved to .env');
   } catch (err: unknown) {
-    spin.fail((err as Error).message);
+    spin.fail(err instanceof Error ? err.message : 'authentication failed');
     captureError(err, { command: 'init' });
     throw err;
   }

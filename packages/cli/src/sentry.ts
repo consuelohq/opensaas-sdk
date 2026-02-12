@@ -12,11 +12,18 @@ export function initSentry(): void {
     release: process.env.npm_package_version ?? '0.0.1',
     environment: process.env.NODE_ENV ?? 'production',
     beforeSend(event) {
-      // scrub sensitive data from extras/contexts
+      const sensitiveKeys = ['twilioAuthToken', 'llmApiKey', 'twilioAccountSid', 'apiKey', 'token', 'password'];
+      // scrub sensitive data from extras
       if (event.extra) {
-        delete event.extra['twilioAuthToken'];
-        delete event.extra['llmApiKey'];
-        delete event.extra['twilioAccountSid'];
+        for (const key of sensitiveKeys) delete event.extra[key];
+      }
+      // scrub breadcrumb data
+      if (event.breadcrumbs) {
+        for (const bc of event.breadcrumbs) {
+          if (bc.data) {
+            for (const key of sensitiveKeys) delete bc.data[key];
+          }
+        }
       }
       return event;
     },

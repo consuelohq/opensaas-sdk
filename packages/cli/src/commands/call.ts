@@ -60,7 +60,7 @@ export async function callCommand(number: string): Promise<void> {
     }
   } catch (err: unknown) {
     captureError(err, { command: 'call' });
-    error((err as Error).message ?? 'call failed');
+    error(err instanceof Error ? err.message : 'call failed');
     process.exit(1);
   }
 }

@@ -1,6 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "buildCommand": "npm run build --workspace=@consuelo/api",
+  "buildCommand": "npm run build --workspace=packages/logger --workspace=packages/dialer --workspace=packages/coaching --workspace=packages/contacts --workspace=packages/api",
   "outputDirectory": "packages/api/dist",
   "installCommand": "npm ci",
   "framework": null,
@@ -9,6 +9,10 @@
       "runtime": "nodejs20.x"
     }
   },
+  "rewrites": [
+    { "source": "/health", "destination": "/packages/api/dist/index.js" },
+    { "source": "/v1/:path*", "destination": "/packages/api/dist/index.js" }
+  ],
   "env": {
     "NODE_ENV": "production"
   },

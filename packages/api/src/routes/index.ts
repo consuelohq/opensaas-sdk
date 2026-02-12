@@ -41,9 +41,19 @@ export function webhookRoutes(): RouteDefinition[] {
   ];
 }
 
+/** Health check route */
+export function healthRoutes(): RouteDefinition[] {
+  return [
+    { method: 'GET', path: '/health', handler: async (_req, res) => {
+      res.status(200).json({ status: 'ok', timestamp: new Date().toISOString() });
+    }},
+  ];
+}
+
 /** All v1 routes combined */
 export function allRoutes(): RouteDefinition[] {
   return [
+    ...healthRoutes(),
     ...callRoutes(),
     ...coachingRoutes(),
     ...contactRoutes(),

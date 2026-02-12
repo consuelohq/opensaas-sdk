@@ -6,19 +6,17 @@ Open-source sales infrastructure SDK. Extract of Consuelo's core platform into m
 
 ### Railway (Recommended)
 
-[![Deploy on Railway](https://railway.app/button.svg)](https://railway.app/new/template?template=https://github.com/consuelohq/opensaas)
+[![Deploy on Railway](https://railway.app/button.svg)](https://railway.app/new/template?template=https://github.com/consuelohq/opensaas&plugins=postgresql&envs=TWILIO_ACCOUNT_SID,TWILIO_AUTH_TOKEN,GROQ_API_KEY&envDescription=Credentials%20for%20Twilio%20dialer%20and%20Groq%20AI%20coaching)
 
-Click the button above to deploy OpenSaaS to Railway. You'll be prompted for:
-- Twilio credentials (for dialer)
-- Groq API key (for AI coaching)
-
-Railway will automatically provision a PostgreSQL database.
+Click the button above to deploy OpenSaaS to Railway. PostgreSQL is auto-provisioned. You'll be prompted for:
+- `TWILIO_ACCOUNT_SID` / `TWILIO_AUTH_TOKEN` — from your [Twilio console](https://console.twilio.com)
+- `GROQ_API_KEY` — from [Groq Cloud](https://console.groq.com)
 
 ### Vercel
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https://github.com/consuelohq/opensaas&env=TWILIO_ACCOUNT_SID,TWILIO_AUTH_TOKEN,GROQ_API_KEY,DATABASE_URL)
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https://github.com/consuelohq/opensaas&env=DATABASE_URL,TWILIO_ACCOUNT_SID,TWILIO_AUTH_TOKEN,GROQ_API_KEY&envDescription=Database%20URL%20and%20API%20credentials%20for%20OpenSaaS&envLink=https://github.com/consuelohq/opensaas/blob/main/.env.example)
 
-Note: Vercel is serverless — you'll need to provision your own PostgreSQL database (e.g., Neon, Supabase, or Railway Postgres).
+> **Note:** Vercel is serverless — you must provision your own PostgreSQL database. Recommended: [Neon](https://neon.tech), [Supabase](https://supabase.com), or [Vercel Postgres](https://vercel.com/docs/storage/vercel-postgres). Twenty CRM must be deployed separately.
 
 ### Cloudflare Workers
 
@@ -43,8 +41,15 @@ Uses AWS SAM with Lambda + API Gateway + RDS PostgreSQL. You'll be prompted for 
 ```bash
 git clone https://github.com/consuelohq/opensaas.git
 cd opensaas
-cp .env.example .env  # Edit with your credentials
+cp .env.example .env
+# Edit .env — at minimum set DB_PASSWORD, TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, GROQ_API_KEY
 docker-compose up -d
+```
+
+Verify it's running:
+```bash
+curl http://localhost:8000/health   # API
+curl http://localhost:3000          # Twenty CRM
 ```
 
 ## Packages

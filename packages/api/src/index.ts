@@ -4,6 +4,7 @@ export { authMiddleware, rateLimitMiddleware, errorHandler } from './middleware/
 // Routes
 export {
   allRoutes,
+  healthRoutes,
   callRoutes,
   coachingRoutes,
   contactRoutes,

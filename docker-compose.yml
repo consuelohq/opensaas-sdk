@@ -24,7 +24,7 @@ services:
     networks:
       - opensaas
 
-  # Twenty CRM
+  # Twenty CRM — uses its own database name to avoid schema conflicts
   twenty:
     image: twentycrm/twenty:latest
     container_name: opensaas-crm
@@ -33,7 +33,7 @@ services:
       postgres:
         condition: service_healthy
     environment:
-      DATABASE_URL: postgres://${DB_USER:-opensaas}:${DB_PASSWORD}@postgres:5432/${DB_NAME:-opensaas}
+      DATABASE_URL: postgres://${DB_USER:-opensaas}:${DB_PASSWORD}@postgres:5432/${TWENTY_DB_NAME:-twenty}
       FRONT_BASE_URL: ${TWENTY_URL:-http://localhost:3000}
     ports:
       - "${TWENTY_PORT:-3000}:3000"
@@ -57,8 +57,16 @@ services:
       TWILIO_AUTH_TOKEN: ${TWILIO_AUTH_TOKEN:?Set TWILIO_AUTH_TOKEN in .env}
       GROQ_API_KEY: ${GROQ_API_KEY:?Set GROQ_API_KEY in .env}
       CLERK_SECRET_KEY: ${CLERK_SECRET_KEY:-}
+      SENTRY_DSN: ${SENTRY_DSN:-}
+      POSTHOG_API_KEY: ${POSTHOG_API_KEY:-}
     ports:
       - "${API_PORT:-8000}:8000"
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:8000/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
     networks:
       - opensaas
 

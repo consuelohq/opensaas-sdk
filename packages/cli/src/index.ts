@@ -7,9 +7,12 @@ import { coachCommand } from './commands/coach.js';
 import { contactsCommand } from './commands/contacts.js';
 import { analyticsCommand } from './commands/analytics.js';
 import { statusCommand } from './commands/status.js';
+import { initSentry, captureError } from './sentry.js';
 import './output.js';
 
 const program = new Command();
+
+initSentry();
 
 program
   .name('consuelo')
@@ -17,6 +20,7 @@ program
   .version('0.0.1')
   .option('--json', 'machine-readable output')
   .option('--quiet', 'suppress output')
+  .option('--no-telemetry', 'disable error reporting')
   .hook('preAction', (_thisCommand, actionCommand) => {
     const opts = actionCommand.optsWithGlobals();
     if (opts.json) globalThis.__consuelo_json = true;
@@ -59,9 +63,10 @@ program
 program
   .command('analytics')
   .description('get call analytics')
-  .argument('[callSid]', 'call SID to analyze', '')
-  .action(async (callSid) => {
-    await analyticsCommand(callSid);
+  .argument('[callSid]', 'call SID to tag results with', '')
+  .option('--transcript <file>', 'path to transcript file')
+  .action(async (callSid, opts) => {
+    await analyticsCommand(callSid, { transcript: opts.transcript });
   });
 
 program
@@ -72,6 +77,7 @@ program
   });
 
 program.parseAsync().catch((err) => {
+  captureError(err, { command: process.argv[2] ?? 'unknown' });
   console.error(`error: ${err.message}`);
   process.exit(1);
 });

@@ -28,7 +28,7 @@ export class OpenAIProvider implements CoachingProvider {
         this.client = new OpenAI({ apiKey: this.config.apiKey, baseURL: this.config.baseUrl });
       }
       return this.client;
-    } catch (err) {
+    } catch (err: unknown) {
       this.client = null;
       throw err;
     }
@@ -45,7 +45,7 @@ export class OpenAIProvider implements CoachingProvider {
         response_format: { type: 'json_object' },
       });
       return JSON.parse(res.choices[0].message.content ?? '{}') as SalesCoaching;
-    } catch (err) {
+    } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'coaching failed';
       throw new Error(`OpenAI coaching error: ${msg}`, { cause: err });
     }
@@ -64,7 +64,7 @@ export class OpenAIProvider implements CoachingProvider {
       });
       const data = JSON.parse(res.choices[0].message.content ?? '{}');
       return { ...data, call_sid: meta.callSid, user_id: meta.userId, phone_number: meta.phoneNumber, generated_at: new Date().toISOString() };
-    } catch (err) {
+    } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'analysis failed';
       throw new Error(`OpenAI analysis error: ${msg}`, { cause: err });
     }

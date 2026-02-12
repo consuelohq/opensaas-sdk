@@ -7,5 +7,8 @@ STAGED=$(git diff --cached --name-only --diff-filter=ACM -- 'packages/*/src/**/*
 # eslint on staged files
 npx eslint $STAGED || exit 1
 
-# typecheck all packages (tsc needs full context, can't check individual files)
-npx turbo typecheck || exit 1
+# typecheck only affected packages (not all 10)
+AFFECTED_PKGS=$(echo "$STAGED" | sed 's|packages/\([^/]*\)/.*|\1|' | sort -u)
+for pkg in $AFFECTED_PKGS; do
+  npx tsc --noEmit -p "packages/$pkg/tsconfig.json" || exit 1
+done

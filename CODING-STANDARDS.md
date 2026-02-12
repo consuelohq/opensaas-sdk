@@ -30,7 +30,7 @@ if (!response.ok) {
 // caught exceptions — all three
 try {
   await riskyOperation();
-} catch (err) {
+} catch (err: unknown) {
   logger.error('[Component] operation failed', { userId });
   captureExceptionToPostHog(err as Error, { component: 'ComponentName' });
   Sentry.captureException(err);
@@ -128,7 +128,7 @@ try {
   await client.query('INSERT INTO calls ...', [values]);
   await client.query('UPDATE users ...', [values]);
   await client.query('COMMIT');
-} catch (err) {
+} catch (err: unknown) {
   await client.query('ROLLBACK');
   throw err;
 } finally {
@@ -263,7 +263,7 @@ handler: async (req, res) => {
   try {
     const result = await doSomething(body);
     res.status(200).json(result);
-  } catch (err) {
+  } catch (err: unknown) {
     logger.error('[Route] operation failed', { endpoint: req.path, userId: req.apiKeyContext?.userId });
     Sentry.captureException(err);
     res.status(500).json({ error: { code: 'INTERNAL_ERROR', message: 'Operation failed' } });

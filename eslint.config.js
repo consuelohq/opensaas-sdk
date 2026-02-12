@@ -23,12 +23,16 @@ export default tseslint.config(
       // LOGGING: no console.* — use structured logger
       'no-console': 'error',
 
-      // SQL_PARAM: ban template literals in query-like calls
+      // CATCH_TYPING: catch params must be typed as : unknown
       'no-restricted-syntax': [
         'error',
         {
           selector: 'CallExpression[callee.property.name="query"] TemplateLiteral',
           message: 'No template literals in SQL queries — use parameterized queries ($1, $2).',
+        },
+        {
+          selector: 'CatchClause > Identifier:not([typeAnnotation])',
+          message: 'Untyped catch param — use catch (err: unknown) with type guards.',
         },
       ],
 

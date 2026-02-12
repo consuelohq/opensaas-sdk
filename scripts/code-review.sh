@@ -197,14 +197,19 @@ if [ $FAIL -eq 0 ]; then echo -e "${GREEN}PASS${NC}"; PASS=$((PASS + 1))
 else echo -e "${RED}FAIL${NC}"; fi
 ROUTE_FAIL=$FAIL
 
-# 11. CATCH_TYPING — catch(err: any) should be catch(err: unknown)
+# 11. CATCH_TYPING — catch params must be typed as : unknown
 echo -n "  CATCH_TYPING ..... "
 FAIL=0
 while IFS= read -r file; do
+  # catch(err: any) — explicit any
   while IFS=: read -r lineno line; do
     echo "$line" | grep -q "HACK" && continue
     report "CATCH_TYPING" "$file" "$lineno" "catch(err: any) — use catch(err: unknown) with type guards"
   done < <(grep -n 'catch\s*(.*:\s*any)' "$file" 2>/dev/null || true)
+  # catch(err) — bare, no type annotation
+  while IFS=: read -r lineno line; do
+    report "CATCH_TYPING" "$file" "$lineno" "bare catch(err) — use catch(err: unknown) with type guards"
+  done < <(grep -n 'catch\s*(\s*\w\+\s*)' "$file" 2>/dev/null | grep -v ':\s*unknown\|:\s*any' || true)
 done <<< "$CHANGED_FILES"
 if [ $FAIL -eq 0 ]; then echo -e "${GREEN}PASS${NC}"; PASS=$((PASS + 1))
 else echo -e "${RED}FAIL${NC}"; fi

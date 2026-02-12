@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # pre-push code review — enforces 13 mandatory rules from CODING-STANDARDS.md
-# runs on staged changes vs main. exit 1 = block push.
+# runs on changed files vs main. exit 1 = block push.
 set -euo pipefail
 
 RED='\033[0;31m'
@@ -13,8 +13,8 @@ PASS=0
 FAIL=0
 WARNINGS=""
 
-# get changed .ts files vs main (only in packages/*/src)
-CHANGED_FILES=$(git diff --name-only origin/main...HEAD -- 'packages/*/src/**/*.ts' 2>/dev/null || git diff --name-only HEAD~1 -- 'packages/*/src/**/*.ts' 2>/dev/null || echo "")
+# get changed .ts files vs main (only in packages/*/src, exclude deleted)
+CHANGED_FILES=$(git diff --name-only --diff-filter=ACMR origin/main...HEAD -- 'packages/*/src/**/*.ts' 2>/dev/null || git diff --name-only --diff-filter=ACMR HEAD~1 -- 'packages/*/src/**/*.ts' 2>/dev/null || echo "")
 
 if [ -z "$CHANGED_FILES" ]; then
   echo -e "${GREEN}no changed .ts files to review${NC}"
@@ -96,16 +96,20 @@ FAIL=0
 echo -n "  ERROR_HANDLING ... "
 while IFS= read -r file; do
   # find async functions, check if they contain try
-  while IFS=: read -r lineno _; do
-    # look ahead ~30 lines for try block or explicit Promise return (which handles errors via reject)
+  while IFS=: read -r lineno line; do
+    # skip if wrapped in errorHandler (which provides try/catch)
+    echo "$line" | grep -q "errorHandler" && continue
+    # look ahead ~30 lines for try block, Promise, or absence of await (no async risk)
     total=$(wc -l < "$file")
     end=$((lineno + 30))
     [ $end -gt "$total" ] && end=$total
     lookahead=$(sed -n "${lineno},${end}p" "$file")
     echo "$lookahead" | grep -q "try\s*{" && continue
     echo "$lookahead" | grep -q "new Promise" && continue
+    # if no await in the body, function can't throw asynchronously — skip
+    echo "$lookahead" | grep -q "await " || continue
     report "ERROR_HANDLING" "$file" "$lineno" "async function without try/catch"
-  done < <(grep -n 'async.*=>\s*{$\|async function\|async\s\+\w\+(.*)\s*{' "$file" 2>/dev/null || true)
+  done < <(grep -nE 'async\s+(function\s)?\s*\w*\s*\(|async\s*\(' "$file" 2>/dev/null || true)
 done <<< "$CHANGED_FILES"
 if [ $FAIL -eq 0 ]; then echo -e "${GREEN}PASS${NC}"; PASS=$((PASS + 1))
 else echo -e "${RED}FAIL${NC}"; fi

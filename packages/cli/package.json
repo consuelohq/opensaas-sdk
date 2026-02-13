@@ -31,7 +31,5 @@
   "publishConfig": {
     "access": "public"
   },
-  "devDependencies": {
-    "@types/inquirer": "^9.0.9"
-  }
+  "devDependencies": {}
 }

@@ -1,6 +1,5 @@
 import inquirer from 'inquirer';
-import { createLogger } from '@consuelo/logger';
-import { printBanner, printEnd, spinner, success, info } from '../utils/ui.js';
+import { printBanner, printRule, printEnd, spinner, success, info } from '../utils/ui.js';
 import { saveConfig } from '../config.js';
 import { captureError } from '../sentry.js';
 import { validateTwilio, validateGroq } from '../validators/index.js';
@@ -10,7 +9,8 @@ import { authenticateHosted } from '../auth.js';
 import { provisionDockerPostgres, validateConnectionString } from '../provisioning/database.js';
 import { setupWhisper, type WhisperModelSize } from '../provisioning/whisper.js';
 
-const logger = createLogger('CLI:Init');
+// eslint-disable-next-line no-console -- clean UI output
+const print = (msg = '') => console.log(msg);
 
 export async function initCommand(opts: { managed?: boolean }): Promise<void> {
   try {
@@ -102,6 +102,8 @@ async function handleSelfHostedSetup(): Promise<void> {
     databaseUrl = url;
   }
 
+  printRule();
+
   // Twilio + Groq credentials
   const credentials = await inquirer.prompt<{
     twilioAccountSid: string;
@@ -153,7 +155,6 @@ async function handleSelfHostedSetup(): Promise<void> {
   }
   spin.succeed('All credentials validated');
 
-  generateEnv({ deploymentType: 'self-hosted', databaseUrl, ...credentials });
   saveConfig({
     twilioAccountSid: credentials.twilioAccountSid,
     twilioAuthToken: credentials.twilioAuthToken,
@@ -161,7 +162,8 @@ async function handleSelfHostedSetup(): Promise<void> {
     llmProvider: 'groq',
     llmApiKey: credentials.groqApiKey,
   });
-  success('Configuration saved to .env');
+
+  printRule();
 
   // Optional: Local Whisper STT
   const { setupStt } = await inquirer.prompt<{ setupStt: boolean }>([
@@ -188,6 +190,9 @@ async function handleSelfHostedSetup(): Promise<void> {
     await setupWhisper(modelSize);
   }
 
+  generateEnv({ deploymentType: 'self-hosted', databaseUrl, ...credentials });
+  success('Configuration saved to .env');
+
   // Generate docker-compose.yml and .env.example
   generateDockerCompose();
   success('Docker files generated');
@@ -198,15 +203,15 @@ async function handleSelfHostedSetup(): Promise<void> {
 }
 
 function printNextSteps(deploymentType: 'hosted' | 'self-hosted'): void {
-  logger.info('\n' + '─'.repeat(50) + '\n');
-  logger.info('Next steps:\n');
+  printRule();
+  print('  next steps:');
+  print();
   if (deploymentType === 'hosted') {
-    logger.info('  1. Run: npx @consuelo/cli status');
-    logger.info('  2. Start building: https://opensaas.dev/docs');
+    print('    1. npx @consuelo/cli status');
+    print('    2. https://opensaas.dev/docs');
   } else {
-    logger.info('  1. Run: docker-compose up');
-    logger.info('  2. Open: http://localhost:3000');
-    logger.info('  3. Docs: https://opensaas.dev/docs');
+    print('    1. docker-compose up');
+    print('    2. http://localhost:3000');
+    print('    3. https://opensaas.dev/docs');
   }
-  logger.info('');
 }

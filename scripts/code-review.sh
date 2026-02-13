@@ -35,6 +35,8 @@ report() {
 echo -n "  LOGGING .......... "
 while IFS= read -r file; do
   [[ "$file" == packages/cli/src/output.ts ]] && continue
+  [[ "$file" == packages/cli/src/utils/ui.ts ]] && continue
+  [[ "$file" == packages/cli/src/commands/init.ts ]] && continue
   [[ "$file" == packages/logger/src/* ]] && continue
   while IFS=: read -r lineno line; do
     # skip eslint-disable comments

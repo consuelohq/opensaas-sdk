@@ -1,33 +1,37 @@
 import chalk from 'chalk';
 import ora, { type Ora } from 'ora';
-import { createLogger } from '@consuelo/logger';
 
-const logger = createLogger('CLI:UI');
+// use console.log directly for UI output — the structured logger
+// adds timestamps and tags that break the clean document layout
+function print(msg = ''): void {
+  // eslint-disable-next-line no-console -- intentional: UI output must be clean
+  console.log(msg);
+}
 
 export function printBanner(): void {
   const rule = chalk.dim('─'.repeat(41));
-  logger.info('');
-  logger.info(`            ${chalk.bold.white('O P E N S A A S')}`);
-  logger.info(`            ${chalk.dim('made by consuelo')}`);
-  logger.info('');
-  logger.info(`            ${chalk.white('make more sales.')}`);
-  logger.info('');
-  logger.info(`  ${rule}`);
-  logger.info('');
+  print();
+  print(`            ${chalk.bold.white('O P E N S A A S')}`);
+  print(`            ${chalk.dim('made by consuelo')}`);
+  print();
+  print(`            ${chalk.white('make more sales.')}`);
+  print();
+  print(`  ${rule}`);
+  print();
 }
 
 export function printRule(): void {
-  logger.info('');
-  logger.info(`  ${chalk.dim('─'.repeat(41))}`);
-  logger.info('');
+  print();
+  print(`  ${chalk.dim('─'.repeat(41))}`);
+  print();
 }
 
 export function printEnd(): void {
-  logger.info('');
-  logger.info(`  ${chalk.dim('─'.repeat(41))}`);
-  logger.info('');
-  logger.info(`            ${chalk.white('win the day!')}`);
-  logger.info('');
+  print();
+  print(`  ${chalk.dim('─'.repeat(41))}`);
+  print();
+  print(`            ${chalk.white('win the day!')}`);
+  print();
 }
 
 export function spinner(text: string): Ora {
@@ -35,9 +39,9 @@ export function spinner(text: string): Ora {
 }
 
 export function success(msg: string): void {
-  logger.info(`${chalk.green('✓')} ${msg}`);
+  print(`${chalk.green('✓')} ${msg}`);
 }
 
 export function info(msg: string): void {
-  logger.info(`${chalk.blue('ℹ')} ${msg}`);
+  print(`${chalk.blue('ℹ')} ${msg}`);
 }

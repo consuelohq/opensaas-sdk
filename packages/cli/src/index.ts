@@ -8,6 +8,7 @@ import { coachCommand } from './commands/coach.js';
 import { contactsCommand } from './commands/contacts.js';
 import { analyticsCommand } from './commands/analytics.js';
 import { statusCommand } from './commands/status.js';
+import { loadConfig } from './config.js';
 import { initSentry, captureError } from './sentry.js';
 import './output.js';
 
@@ -27,6 +28,15 @@ program
     const opts = actionCommand.optsWithGlobals();
     if (opts.json) globalThis.__consuelo_json = true;
     if (opts.quiet) globalThis.__consuelo_quiet = true;
+  })
+  .action(async () => {
+    const config = loadConfig();
+    const isConfigured = config.twilioAccountSid || config.managed;
+    if (isConfigured) {
+      await statusCommand();
+    } else {
+      await initCommand({});
+    }
   });
 
 program

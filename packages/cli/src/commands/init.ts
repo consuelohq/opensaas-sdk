@@ -11,7 +11,7 @@ import { setupWhisper } from '../provisioning/whisper.js';
 
 export async function initCommand(opts: { managed?: boolean }): Promise<void> {
   try {
-    printBanner();
+    printBanner(['deployment', 'database', 'credentials', 'speech-to-text']);
 
     if (opts.managed) {
       generateEnv({ deploymentType: 'hosted' });
@@ -221,10 +221,10 @@ function printNextSteps(deploymentType: 'hosted' | 'self-hosted'): void {
   log.step('next steps:');
   if (deploymentType === 'hosted') {
     log.info('1. npx @consuelo/cli status');
-    log.info('2. https://opensaas.dev/docs');
+    log.info('2. https://consuelohq.com');
   } else {
     log.info('1. docker-compose up');
     log.info('2. http://localhost:3000');
-    log.info('3. https://opensaas.dev/docs');
+    log.info('3. https://consuelohq.com');
   }
 }

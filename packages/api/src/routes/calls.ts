@@ -29,32 +29,31 @@ export function callRoutes(): RouteDefinition[] {
           return;
         }
 
-        const result = await dialer.dial({
-          to: body.to,
-          from: body.from ?? '',
-          userId: body.userId ?? req.apiKeyContext?.userId ?? '',
-          statusCallbackUrl: body.statusCallbackUrl,
-        });
+        try {
+          const result = await dialer.dial({
+            to: body.to,
+            from: body.from ?? '',
+            userId: body.userId ?? req.apiKeyContext?.userId ?? '',
+            statusCallbackUrl: body.statusCallbackUrl,
+          });
 
-        if (!result.success) {
-          res.status(500).json({ error: { code: 'DIAL_FAILED', message: result.error ?? 'Unknown error' } });
-          return;
+          if (!result.success) {
+            res.status(500).json({ error: { code: 'DIAL_FAILED', message: result.error ?? 'Unknown error' } });
+            return;
+          }
+
+          res.status(201).json({ callSid: result.callSid, status: 'initiated' });
+        } catch (err: unknown) {
+          const message = err instanceof Error ? err.message : 'Unknown error';
+          res.status(500).json({ error: { code: 'DIAL_FAILED', message } });
         }
-
-        res.status(201).json({ callSid: result.callSid, status: 'initiated' });
       }),
     },
     {
       method: 'GET',
       path: '/v1/calls/:id',
       handler: errorHandler(async (req, res) => {
-        const callSid = req.params?.id;
-        if (!callSid) {
-          res.status(400).json({ error: { code: 'INVALID_REQUEST', message: 'Missing call ID' } });
-          return;
-        }
-        const completed = await dialer.isCallCompleted(callSid);
-        res.status(200).json({ callSid, status: completed ? 'completed' : 'in-progress' });
+        res.status(501).json({ error: { code: 'NOT_IMPLEMENTED', message: 'Call status lookup not yet implemented' } });
       }),
     },
     {
@@ -67,13 +66,18 @@ export function callRoutes(): RouteDefinition[] {
           return;
         }
 
-        const result = await dialer.hangup(callSid);
-        if (!result.success) {
-          res.status(500).json({ error: { code: 'HANGUP_FAILED', message: result.error ?? 'Unknown error' } });
-          return;
-        }
+        try {
+          const result = await dialer.hangup(callSid);
+          if (!result.success) {
+            res.status(500).json({ error: { code: 'HANGUP_FAILED', message: result.error ?? 'Unknown error' } });
+            return;
+          }
 
-        res.status(200).json({ callSid, status: 'completed' });
+          res.status(200).json({ callSid, status: 'completed' });
+        } catch (err: unknown) {
+          const message = err instanceof Error ? err.message : 'Unknown error';
+          res.status(500).json({ error: { code: 'HANGUP_FAILED', message } });
+        }
       }),
     },
   ];

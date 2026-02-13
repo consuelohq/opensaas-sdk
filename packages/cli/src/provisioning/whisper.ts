@@ -1,9 +1,13 @@
 import { execSync } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import * as http from 'node:http';
 import * as https from 'node:https';
+import * as os from 'node:os';
 import ora from 'ora';
 import { createLogger } from '@consuelo/logger';
+
+import { captureError } from '../sentry.js';
 
 const logger = createLogger('CLI:Whisper');
 
@@ -20,7 +24,7 @@ const MODELS = {
   },
 } as const;
 
-const MODELS_DIR = path.join(process.env.HOME ?? '', '.opensaas', 'models');
+const MODELS_DIR = path.join(os.homedir(), '.opensaas', 'models');
 
 export type WhisperModelSize = keyof typeof MODELS;
 
@@ -54,6 +58,7 @@ export async function setupWhisper(modelSize: WhisperModelSize): Promise<string>
   const stats = fs.statSync(modelPath);
   if (stats.size < model.bytes * 0.9) {
     spinner.fail('Model file appears corrupted');
+    try { fs.unlinkSync(modelPath); } catch { /* cleanup best-effort */ }
     throw new Error('Model file appears corrupted');
   }
   spinner.succeed('Model verified');
@@ -61,6 +66,8 @@ export async function setupWhisper(modelSize: WhisperModelSize): Promise<string>
   logger.info(`\n✓ Local speech-to-text ready!\n  Model location: ${modelPath}\n`);
   return modelPath;
 }
+
+const MAX_REDIRECTS = 5;
 
 function downloadWithProgress(
   url: string,
@@ -71,19 +78,34 @@ function downloadWithProgress(
   return new Promise((resolve, reject) => {
     const file = fs.createWriteStream(dest);
     let downloaded = 0;
+    let redirects = 0;
 
     file.on('error', (err) => {
+      fs.unlink(dest, () => {});
       reject(new Error(`Failed to write model file: ${err.message}`, { cause: err }));
     });
 
-    const request = (targetUrl: string): void => {
-      https.get(targetUrl, (response) => {
-        if (response.statusCode === 302 || response.statusCode === 301) {
-          const redirectUrl = response.headers.location;
-          if (redirectUrl) {
-            request(redirectUrl);
+    const doRequest = (targetUrl: string): void => {
+      const client = targetUrl.startsWith('https') ? https : http;
+      client.get(targetUrl, (response) => {
+        if (response.statusCode && [301, 302, 307, 308].includes(response.statusCode)) {
+          if (++redirects > MAX_REDIRECTS) {
+            file.close();
+            fs.unlink(dest, () => {});
+            reject(new Error('Too many redirects'));
             return;
           }
+          const loc = response.headers.location;
+          if (loc) { response.resume(); doRequest(loc); return; }
+        }
+
+        if (!response.statusCode || response.statusCode >= 400) {
+          file.close();
+          fs.unlink(dest, () => {});
+          const err = new Error(`Download failed: HTTP ${response.statusCode}`);
+          captureError(err); // Sentry.captureException via wrapper
+          reject(err);
+          return;
         }
 
         response.on('data', (chunk: Buffer) => {
@@ -99,10 +121,11 @@ function downloadWithProgress(
         });
       }).on('error', (err) => {
         file.close();
+        fs.unlink(dest, () => {});
         reject(new Error(`Whisper model download error: ${err.message}`, { cause: err }));
       });
     };
 
-    request(url);
+    doRequest(url);
   });
 }

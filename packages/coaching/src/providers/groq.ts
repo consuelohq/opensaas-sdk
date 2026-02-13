@@ -66,6 +66,7 @@ export class GroqProvider implements CoachingProvider {
         response_format: { type: 'json_object' },
       });
       const data = JSON.parse(res.choices[0].message.content ?? '{}');
+      delete data.__proto__; delete data.constructor; delete data.prototype;
       return { ...data, call_sid: meta.callSid, user_id: meta.userId, phone_number: meta.phoneNumber, generated_at: new Date().toISOString() };
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'analysis failed';

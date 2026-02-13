@@ -125,7 +125,7 @@ export class TwilioProvider implements DialerProvider {
 
       // search by area code then provision first available
       const available = await client.availablePhoneNumbers('US').local.list({
-        areaCode: options.areaCode,
+        areaCode: Number(options.areaCode),
         limit: 1,
       });
 

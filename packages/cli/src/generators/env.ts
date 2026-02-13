@@ -9,28 +9,34 @@ export interface EnvConfig {
   groqApiKey?: string;
   databaseUrl?: string;
   apiKey?: string; // for hosted mode
+  whisperModelPath?: string;
 }
 
 export function generateEnv(config: EnvConfig, outputPath = '.env'): void {
   const lines: string[] = ['# OpenSaaS Configuration', `# Generated at ${new Date().toISOString()}`, ''];
 
-  lines.push(`OPENSAAS_MODE=${config.deploymentType}`);
+  lines.push(`OPENSAAS_MODE="${config.deploymentType}"`);
   lines.push('');
 
   if (config.deploymentType === 'hosted') {
-    if (config.apiKey) lines.push(`OPENSAAS_API_KEY=${config.apiKey}`);
+    if (config.apiKey) lines.push(`OPENSAAS_API_KEY="${config.apiKey}"`);
   } else {
     lines.push('# Twilio');
-    if (config.twilioAccountSid) lines.push(`TWILIO_ACCOUNT_SID=${config.twilioAccountSid}`);
-    if (config.twilioAuthToken) lines.push(`TWILIO_AUTH_TOKEN=${config.twilioAuthToken}`);
-    if (config.twilioPhoneNumber) lines.push(`TWILIO_PHONE_NUMBER=${config.twilioPhoneNumber}`);
+    if (config.twilioAccountSid) lines.push(`TWILIO_ACCOUNT_SID="${config.twilioAccountSid}"`);
+    if (config.twilioAuthToken) lines.push(`TWILIO_AUTH_TOKEN="${config.twilioAuthToken}"`);
+    if (config.twilioPhoneNumber) lines.push(`TWILIO_PHONE_NUMBER="${config.twilioPhoneNumber}"`);
     lines.push('');
     lines.push('# AI');
-    if (config.groqApiKey) lines.push(`GROQ_API_KEY=${config.groqApiKey}`);
+    if (config.groqApiKey) lines.push(`GROQ_API_KEY="${config.groqApiKey}"`);
     lines.push('');
     lines.push('# Database');
-    if (config.databaseUrl) lines.push(`DATABASE_URL=${config.databaseUrl}`);
+    if (config.databaseUrl) lines.push(`DATABASE_URL="${config.databaseUrl}"`);
+    if (config.whisperModelPath) {
+      lines.push('');
+      lines.push('# Local STT');
+      lines.push(`WHISPER_MODEL_PATH="${config.whisperModelPath}"`);
+    }
   }
 
-  fs.writeFileSync(path.resolve(outputPath), lines.join('\n') + '\n');
+  fs.writeFileSync(path.resolve(outputPath), lines.join('\n') + '\n', { mode: 0o600 });
 }

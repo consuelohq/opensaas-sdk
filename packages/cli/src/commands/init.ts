@@ -6,14 +6,13 @@ import { validateTwilio, validateGroq } from '../validators/index.js';
 import { generateEnv } from '../generators/env.js';
 import { generateDockerCompose } from '../generators/docker.js';
 import { authenticateHosted } from '../auth.js';
-import { provisionDockerPostgres, validateConnectionString } from '../provisioning/database.js';
+import { provisionDockerPostgres, validateConnectionStringFormat } from '../provisioning/database.js';
 import { setupWhisper } from '../provisioning/whisper.js';
 
 export async function initCommand(opts: { managed?: boolean }): Promise<void> {
   try {
     printBanner();
 
-    // Quick path for --managed flag
     if (opts.managed) {
       generateEnv({ deploymentType: 'hosted' });
       success('Configured for hosted mode');
@@ -99,14 +98,13 @@ async function handleSelfHostedSetup(): Promise<void> {
         process.exit(0);
       }
 
-      const valid = await validateConnectionString(url);
+      const valid = validateConnectionStringFormat(url);
       if (!valid) {
         throw new Error('invalid database connection string');
       }
       databaseUrl = url;
     }
 
-    // Twilio credentials
     const twilioAccountSid = await text({
       message: 'twilio account sid',
       validate: (v) => {
@@ -143,7 +141,6 @@ async function handleSelfHostedSetup(): Promise<void> {
       process.exit(0);
     }
 
-    // Groq API key
     const groqApiKey = await password({
       message: 'groq api key',
       validate: (v) => {
@@ -157,7 +154,6 @@ async function handleSelfHostedSetup(): Promise<void> {
       process.exit(0);
     }
 
-    // Validate credentials
     const spin = spinner('validating credentials...').start();
 
     const twilioValid = await validateTwilio(twilioAccountSid, twilioAuthToken);
@@ -174,15 +170,6 @@ async function handleSelfHostedSetup(): Promise<void> {
     }
     spin.succeed('all credentials validated');
 
-    generateEnv({
-      deploymentType: 'self-hosted',
-      databaseUrl,
-      twilioAccountSid,
-      twilioAuthToken,
-      twilioPhoneNumber,
-      groqApiKey,
-    });
-
     saveConfig({
       twilioAccountSid,
       twilioAuthToken,
@@ -190,14 +177,13 @@ async function handleSelfHostedSetup(): Promise<void> {
       llmProvider: 'groq',
       llmApiKey: groqApiKey,
     });
-    success('configuration saved to .env');
 
-    // Optional: Local Whisper STT
     const setupStt = await confirm({
       message: 'set up local speech-to-text? (optional, ~75MB download)',
       initialValue: false,
     });
 
+    let whisperModelPath: string | undefined;
     if (!isCancel(setupStt) && setupStt) {
       const modelSize = await select({
         message: 'choose model size',
@@ -208,9 +194,20 @@ async function handleSelfHostedSetup(): Promise<void> {
       });
 
       if (!isCancel(modelSize)) {
-        await setupWhisper(modelSize);
+        whisperModelPath = await setupWhisper(modelSize);
       }
     }
+
+    generateEnv({
+      deploymentType: 'self-hosted',
+      databaseUrl,
+      twilioAccountSid,
+      twilioAuthToken,
+      twilioPhoneNumber,
+      groqApiKey,
+      whisperModelPath,
+    });
+    success('configuration saved to .env');
 
     generateDockerCompose();
     success('docker files generated');

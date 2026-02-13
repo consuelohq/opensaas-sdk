@@ -108,6 +108,12 @@ export function generateDockerCompose(outputDir: string = process.cwd()): void {
   const composePath = path.join(outputDir, 'docker-compose.yml');
   const envExamplePath = path.join(outputDir, '.env.example');
 
+  for (const filePath of [composePath, envExamplePath]) {
+    if (fs.existsSync(filePath)) {
+      logger.warn(`  ⚠ Overwriting existing ${path.basename(filePath)}`);
+    }
+  }
+
   fs.writeFileSync(composePath, DOCKER_COMPOSE_TEMPLATE);
   fs.writeFileSync(envExamplePath, ENV_EXAMPLE_TEMPLATE);
 

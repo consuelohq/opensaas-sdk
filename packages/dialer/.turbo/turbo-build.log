@@ -2,12 +2,3 @@
 > @consuelo/dialer@0.0.1 build
 > tsc
 
-src/providers/twilio.ts(39,33): error TS2307: Cannot find module 'twilio' or its corresponding type declarations.
-src/providers/twilio.ts(87,33): error TS2307: Cannot find module 'twilio' or its corresponding type declarations.
-npm error Lifecycle script `build` failed with error:
-npm error code 2
-npm error path /Users/kokayi/Dev/opensaas/packages/dialer
-npm error workspace @consuelo/dialer@0.0.1
-npm error location /Users/kokayi/Dev/opensaas/packages/dialer
-npm error command failed
-npm error command sh -c tsc

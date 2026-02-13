@@ -6,25 +6,79 @@ read `CODING-STANDARDS.md` before writing any code. every rule in that file is m
 
 ## project overview
 
-opensaas is an open-source sales infrastructure SDK. monorepo with 9 packages:
+opensaas is an open-source sales infrastructure SDK. monorepo with 9+ packages:
 
-- `packages/dialer` — twilio-based calling (local presence, caller ID locking)
-- `packages/coaching` — AI coaching via groq/openai (real-time + post-call analysis)
+- `packages/dialer` — twilio-based calling (local presence, caller ID locking, parallel dialing)
+- `packages/coaching` — AI coaching via groq/openai (real-time + post-call analysis, structured outputs via zod)
 - `packages/analytics` — call analytics and metrics
-- `packages/contacts` — contact management, CSV import, phone normalization
+- `packages/contacts` — contact management, CSV import, phone normalization, queue system
 - `packages/api` — REST API layer (framework-agnostic route definitions)
 - `packages/cli` — `consuelo` CLI tool
 - `packages/sdk` — unified SDK entry point
 - `packages/metering` — usage tracking and rate limiting
 - `packages/workspace` — workspace/org management
+- `packages/logger` — structured logging
+
+## current work: twenty CRM fork (feb 2026)
+
+we're building a twenty CRM fork with an embedded dialer sidebar. the python backend (`kokayicobb/consuelo_on_call_coaching`) has battle-tested patterns we're porting to typescript.
+
+**linear epic:** DEV-702 (89 tasks across 10 phases)
+
+### 10 phases
+
+| phase | issue | subtasks | api routes | status |
+|-------|-------|----------|------------|--------|
+| 1. fork & rebrand twenty | DEV-703 | 8 | — | spec'd |
+| 2. dialer UI | DEV-711 | 16 | 23 | python extraction done |
+| 3. coaching panel | DEV-722 | 5 | — | python extraction done |
+| 4. contacts + queue | DEV-728 | 7 | — | updated with patterns |
+| 5. history + analytics | DEV-736 | 7 | — | spec'd |
+| 6. files + KB | DEV-743 | 6 | 13 | python extraction done |
+| 7. settings + config | DEV-750 | 10 | 18 | python extraction done |
+| 8. agent workflows | DEV-760 | 7 | — | spec'd |
+| 9. CLI + deploy | DEV-768 | 6 | — | spec'd |
+| 10. GHL integration | DEV-779 | 7 | 13 | created with subtasks |
+
+### key patterns extracted from python codebase
+
+1. **call transfers** — blind, warm (3-way conference), external. from `call_transfer_service.py` (94KB). 8 routes, `call_transfers` table.
+2. **parallel dialing** — 3 concurrent outbound, first-to-answer wins. redis-backed with atomic `SETNX`. from `script.py`.
+3. **local presence** — geo-proximity via haversine on `area_code_locations`. exact area code → proximity 100mi → primary fallback. from `local_presence.py`.
+4. **caller ID lock** — prevents concurrent usage (twilio error 31486). 5-min TTL, stale cleanup.
+5. **structured AI outputs** — zod schemas (from python instructor/pydantic). KB context injection. PostHog LLM tracking.
+6. **queue system** — parallel dialing, categories, DNC filtering, aggregated stats.
+7. **pgvector knowledge base** — PDF ingestion pipeline (extract→chunk→embed→index), user-scoped collections, 384-dim embeddings.
+8. **phone number management** — twilio provisioning, soft delete, atomic set-primary, nickname with redis cache.
+9. **stripe subscription/billing** — 12 price IDs (6 add-ons × monthly/annual), checkout + portal + webhooks, usage metering.
+10. **GHL integration** — OAuth2+PKCE, bidirectional contact sync, webhook handling, pipeline mapping.
+
+### phase dependency graph
+```
+Phase 1 → Phase 2 → Phase 3
+              │
+              ├→ Phase 4 → Phase 5
+              │       └→ Phase 10 (GHL)
+              └→ Phase 5
+Phase 1 → Phase 6 (independent)
+Phase 1 → Phase 8 (independent)
+Phase 1 → Phase 9
+Phase 2 → Phase 7 (settings needs dialer for audio/calling mode)
+```
+
+**active branch:** `phase2-code-quality`
 
 ## tech stack
 
 - typescript throughout (strict mode)
 - turbo for monorepo builds
 - postgres for persistence (via `DATABASE_URL`)
+- pgvector for knowledge base embeddings
+- redis for caching (caller ID locks, nicknames, parallel dial state)
 - twilio for telephony
+- stripe for billing
 - groq/openai for AI (via openai SDK)
+- recoil for state management (twenty frontend)
 - deployed via docker, railway, or AWS SAM (`template.yaml`)
 
 ## critical rules

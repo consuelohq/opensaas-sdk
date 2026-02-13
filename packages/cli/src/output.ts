@@ -5,6 +5,8 @@ declare global {
   var __consuelo_quiet: boolean | undefined;
   // eslint-disable-next-line no-var
   var __consuelo_json: boolean | undefined;
+  // eslint-disable-next-line no-var
+  var __consuelo_cli_mode: boolean | undefined;
 }
 
 export function log(msg: string): void {

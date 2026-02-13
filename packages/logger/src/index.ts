@@ -1,5 +1,10 @@
 export type LogLevel = 'debug' | 'info' | 'warn' | 'error';
 
+declare global {
+  // eslint-disable-next-line no-var
+  var __consuelo_cli_mode: boolean | undefined;
+}
+
 export interface LogEntry {
   level: LogLevel;
   message: string;
@@ -64,8 +69,14 @@ export class Logger {
       attributes: attributes ? redact(attributes) : undefined,
     };
 
-    // stdout: json in prod, pretty in dev
-    if (isProd()) {
+    // CLI mode: plain message only, no structured format
+    if (globalThis.__consuelo_cli_mode) {
+      if (level === 'error') {
+        process.stderr.write(`${message}\n`);
+      } else {
+        process.stdout.write(`${message}\n`);
+      }
+    } else if (isProd()) {
       process.stdout.write(JSON.stringify(entry) + '\n');
     } else {
       // eslint-disable-next-line no-console

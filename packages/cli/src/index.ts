@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 
+globalThis.__consuelo_cli_mode = true;
+
 import { Command } from 'commander';
 import { createLogger } from '@consuelo/logger';
 import { initCommand } from './commands/init.js';

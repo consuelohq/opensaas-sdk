@@ -5,7 +5,7 @@ import { createLogger } from '@consuelo/logger';
 
 const logger = createLogger('CLI:Auth');
 
-const AUTH_URL = 'https://console.opensaas.dev/auth/cli';
+const AUTH_URL = 'https://www.consuelohq.com/calls/auth/cli';
 const TIMEOUT_MS = 5 * 60 * 1000; // 5 minutes
 
 export interface AuthResult {

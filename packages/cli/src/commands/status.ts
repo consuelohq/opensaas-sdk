@@ -1,6 +1,7 @@
 import { loadConfig } from '../config.js';
-import { log, json, isJson } from '../output.js';
+import { json, isJson } from '../output.js';
 import { captureError } from '../sentry.js';
+import { printBanner, info } from '../utils/ui.js';
 
 export async function statusCommand(): Promise<void> {
   try {
@@ -8,14 +9,15 @@ export async function statusCommand(): Promise<void> {
     if (isJson()) {
       json({ configured: !!config.twilioAccountSid || !!config.managed, config });
     } else {
+      printBanner();
       if (config.managed) {
-        log('mode: managed');
+        info('mode: managed');
       } else if (config.twilioAccountSid) {
-        log(`twilio: ${config.twilioAccountSid}`);
-        log(`llm: ${config.llmProvider ?? 'groq'}`);
-        log(`phone: ${config.twilioPhoneNumber ?? '(not set)'}`);
+        info(`twilio: ${config.twilioAccountSid}`);
+        info(`llm: ${config.llmProvider ?? 'groq'}`);
+        info(`phone: ${config.twilioPhoneNumber ?? '(not set)'}`);
       } else {
-        log('not configured — run `consuelo init`');
+        info('not configured — run `consuelo init`');
       }
     }
   } catch (err: unknown) {

@@ -53,7 +53,12 @@ export function contactRoutes(): RouteDefinition[] {
       method: 'GET',
       path: '/v1/contacts/search',
       handler: errorHandler(async (req, res) => {
-        const query = req.query?.q ?? '';
+        const q = req.query?.q;
+        if (!q || !String(q).trim()) {
+          res.status(400).json({ error: { code: 'INVALID_REQUEST', message: '"q" parameter is required' } });
+          return;
+        }
+        const query = String(q).trim();
         const userId = req.apiKeyContext?.userId;
         const results = await contacts.search(query, userId);
         res.status(200).json({ contacts: results });

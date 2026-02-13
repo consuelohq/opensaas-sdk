@@ -16,6 +16,7 @@ export interface AuthResult {
 /** Start local server, open browser to Clerk auth, wait for callback */
 export function authenticateHosted(): Promise<AuthResult> {
   return new Promise((resolve, reject) => {
+    let timeout: ReturnType<typeof setTimeout>;
     const server = http.createServer((req, res) => {
       if (!req.url?.startsWith('/callback')) {
         res.writeHead(404);
@@ -27,13 +28,20 @@ export function authenticateHosted(): Promise<AuthResult> {
       const apiKey = url.searchParams.get('token');
       const email = url.searchParams.get('email') ?? 'user';
 
-      res.writeHead(200, { 'Content-Type': 'text/html' });
+      const ok = Boolean(apiKey);
+      const title = ok ? '✓ Authentication successful!' : '✗ Authentication failed';
+      const body = ok
+        ? 'You can close this window and return to the terminal.'
+        : 'No API key was received. Please try again.';
+
+      res.writeHead(ok ? 200 : 400, { 'Content-Type': 'text/html' });
       res.end(`<!DOCTYPE html><html><body style="font-family:system-ui;text-align:center;padding:50px">
-        <h1>✓ Authentication successful!</h1>
-        <p>You can close this window and return to the terminal.</p>
+        <h1>${title}</h1>
+        <p>${body}</p>
       </body></html>`);
 
       server.close();
+      clearTimeout(timeout);
       if (apiKey) {
         resolve({ apiKey, email });
       } else {
@@ -42,7 +50,9 @@ export function authenticateHosted(): Promise<AuthResult> {
     });
 
     server.on('error', (err) => {
-      reject(new Error(`Failed to start auth server: ${err.message}`));
+      if (!err.message.includes('Server is not running')) {
+        reject(new Error(`Failed to start auth server: ${err.message}`));
+      }
     });
 
     server.listen(0, '127.0.0.1', () => {
@@ -58,7 +68,7 @@ export function authenticateHosted(): Promise<AuthResult> {
       });
     });
 
-    setTimeout(() => {
+    timeout = setTimeout(() => {
       server.close();
       reject(new Error('Authentication timed out after 5 minutes'));
     }, TIMEOUT_MS);

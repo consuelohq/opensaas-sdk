@@ -9,6 +9,7 @@ export interface EnvConfig {
   groqApiKey?: string;
   databaseUrl?: string;
   apiKey?: string; // for hosted mode
+  whisperModelPath?: string;
 }
 
 export function generateEnv(config: EnvConfig, outputPath = '.env'): void {
@@ -30,6 +31,11 @@ export function generateEnv(config: EnvConfig, outputPath = '.env'): void {
     lines.push('');
     lines.push('# Database');
     if (config.databaseUrl) lines.push(`DATABASE_URL="${config.databaseUrl}"`);
+    if (config.whisperModelPath) {
+      lines.push('');
+      lines.push('# Local STT');
+      lines.push(`WHISPER_MODEL_PATH="${config.whisperModelPath}"`);
+    }
   }
 
   fs.writeFileSync(path.resolve(outputPath), lines.join('\n') + '\n', { mode: 0o600 });

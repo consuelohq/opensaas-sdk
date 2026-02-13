@@ -25,7 +25,10 @@ export async function provisionDockerPostgres(): Promise<string> {
 
   spin.start('Starting database container...');
   try {
+    execSync(`docker inspect ${CONTAINER_NAME}`, { stdio: 'ignore' });
+    spin.warn(`Removing existing container '${CONTAINER_NAME}'`);
     execSync(`docker rm -f ${CONTAINER_NAME}`, { stdio: 'ignore' });
+    spin.start('Starting database container...');
   } catch {
     // container doesn't exist, that's fine
   }

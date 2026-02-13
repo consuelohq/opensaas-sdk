@@ -153,7 +153,6 @@ async function handleSelfHostedSetup(): Promise<void> {
   }
   spin.succeed('All credentials validated');
 
-  generateEnv({ deploymentType: 'self-hosted', databaseUrl, ...credentials });
   saveConfig({
     twilioAccountSid: credentials.twilioAccountSid,
     twilioAuthToken: credentials.twilioAuthToken,
@@ -161,7 +160,6 @@ async function handleSelfHostedSetup(): Promise<void> {
     llmProvider: 'groq',
     llmApiKey: credentials.groqApiKey,
   });
-  success('Configuration saved to .env');
 
   // Optional: Local Whisper STT
   const { setupStt } = await inquirer.prompt<{ setupStt: boolean }>([
@@ -173,6 +171,7 @@ async function handleSelfHostedSetup(): Promise<void> {
     },
   ]);
 
+  let whisperModelPath: string | undefined;
   if (setupStt) {
     const { modelSize } = await inquirer.prompt<{ modelSize: WhisperModelSize }>([
       {
@@ -185,8 +184,11 @@ async function handleSelfHostedSetup(): Promise<void> {
         ],
       },
     ]);
-    await setupWhisper(modelSize);
+    whisperModelPath = await setupWhisper(modelSize);
   }
+
+  generateEnv({ deploymentType: 'self-hosted', databaseUrl, ...credentials, whisperModelPath });
+  success('Configuration saved to .env');
 
   // Generate docker-compose.yml and .env.example
   generateDockerCompose();

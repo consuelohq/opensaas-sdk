@@ -36,7 +36,8 @@ export class MemoryWorkspaceStore implements WorkspaceStore {
   async updateResearch(id: string, data: Partial<Research>) {
     const r = this.research.get(id);
     if (!r) return null;
-    Object.assign(r, data, { updatedAt: new Date().toISOString() });
+    const { id: _id, createdAt: _ca, ...rest } = data;
+    Object.assign(r, rest, { updatedAt: new Date().toISOString() });
     return r;
   }
   async deleteResearch(id: string) { return this.research.delete(id); }
@@ -52,7 +53,8 @@ export class MemoryWorkspaceStore implements WorkspaceStore {
   async updateCronJob(id: string, data: Partial<CronJob>) {
     const c = this.cronJobs.get(id);
     if (!c) return null;
-    Object.assign(c, data);
+    const { id: _id, createdAt: _ca, ...rest } = data;
+    Object.assign(c, rest);
     return c;
   }
   async deleteCronJob(id: string) { return this.cronJobs.delete(id); }
@@ -73,7 +75,8 @@ export class MemoryWorkspaceStore implements WorkspaceStore {
   async updateProject(id: string, data: Partial<Project>) {
     const p = this.projects.get(id);
     if (!p) return null;
-    Object.assign(p, data, { updatedAt: new Date().toISOString() });
+    const { id: _id, createdAt: _ca, ...rest } = data;
+    Object.assign(p, rest, { updatedAt: new Date().toISOString() });
     return p;
   }
   async deleteProject(id: string) { return this.projects.delete(id); }
@@ -104,7 +107,8 @@ export class MemoryWorkspaceStore implements WorkspaceStore {
   async updateDashboard(id: string, data: Partial<Dashboard>) {
     const d = this.dashboards.get(id);
     if (!d) return null;
-    Object.assign(d, data, { updatedAt: new Date().toISOString() });
+    const { id: _id, createdAt: _ca, ...rest } = data;
+    Object.assign(d, rest, { updatedAt: new Date().toISOString() });
     return d;
   }
   async deleteDashboard(id: string) { return this.dashboards.delete(id); }

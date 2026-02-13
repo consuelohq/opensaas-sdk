@@ -22,8 +22,6 @@ const EXTRACTION_PROMPT = `Extract all contacts from this document. Return JSON 
 - notes (optional): any other relevant info
 
 Only include contacts that have at least a name. Return: {"contacts": [...]}
-
-Document:
 `;
 
 /**
@@ -43,7 +41,10 @@ export async function parseDocument(
     const groq = new Groq({ apiKey: groqApiKey });
     const response = await groq.chat.completions.create({
       model: 'llama-3.1-70b-versatile',
-      messages: [{ role: 'user', content: EXTRACTION_PROMPT + content }],
+      messages: [
+        { role: 'system', content: EXTRACTION_PROMPT },
+        { role: 'user', content },
+      ],
       response_format: { type: 'json_object' },
     });
 

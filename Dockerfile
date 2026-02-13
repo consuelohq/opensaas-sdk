@@ -23,6 +23,7 @@ RUN npm run build --workspace=packages/logger \
     --workspace=packages/coaching \
     --workspace=packages/contacts \
     --workspace=packages/api
+RUN npm prune --production
 
 # Production stage
 FROM node:20-alpine AS runner

@@ -1,4 +1,8 @@
-/** Simple output helpers — no external deps */
+/** Simple output helpers — routes through structured logger */
+
+import { createLogger } from '@consuelo/logger';
+
+const logger = createLogger('CLI');
 
 declare global {
   // eslint-disable-next-line no-var
@@ -8,15 +12,15 @@ declare global {
 }
 
 export function log(msg: string): void {
-  if (!globalThis.__consuelo_quiet) console.log(msg);
+  if (!globalThis.__consuelo_quiet) logger.info(msg);
 }
 
 export function error(msg: string): void {
-  console.error(`error: ${msg}`);
+  logger.error(msg);
 }
 
 export function json(data: unknown): void {
-  console.log(JSON.stringify(data, null, 2));
+  logger.info(JSON.stringify(data, null, 2));
 }
 
 export function isJson(): boolean {

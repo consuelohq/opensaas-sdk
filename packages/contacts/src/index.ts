@@ -6,7 +6,11 @@ export { Queues } from './queues.js';
 export { MemoryProvider } from './providers/memory.js';
 
 // Utilities
-export { normalizePhone, parseCsv } from './utils.js';
+export { normalizePhone } from './utils.js';
+
+// Parser
+export { parseDocument } from './parser.js';
+export type { ParsedContact, ParseResult } from './parser.js';
 
 // Types
 export type {

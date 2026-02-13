@@ -1,34 +1,212 @@
-import * as readline from 'node:readline';
+import inquirer from 'inquirer';
+import { createLogger } from '@consuelo/logger';
+import { printBanner, printEnd, spinner, success, info } from '../utils/ui.js';
 import { saveConfig } from '../config.js';
-import { log } from '../output.js';
-import type { CliConfig } from '../config.js';
+import { captureError } from '../sentry.js';
+import { validateTwilio, validateGroq } from '../validators/index.js';
+import { generateEnv } from '../generators/env.js';
+import { generateDockerCompose } from '../generators/docker.js';
+import { authenticateHosted } from '../auth.js';
+import { provisionDockerPostgres, validateConnectionString } from '../provisioning/database.js';
+import { setupWhisper, type WhisperModelSize } from '../provisioning/whisper.js';
 
-function ask(rl: readline.Interface, question: string): Promise<string> {
-  return new Promise((resolve) => rl.question(question, resolve));
-}
+const logger = createLogger('CLI:Init');
 
 export async function initCommand(opts: { managed?: boolean }): Promise<void> {
+  try {
+  printBanner();
+
+  // Quick path for --managed flag
   if (opts.managed) {
-    saveConfig({ managed: true });
-    log('configured for managed mode — no credentials needed');
+    generateEnv({ deploymentType: 'hosted' });
+    success('Configured for hosted mode');
+    info('Run: npx @consuelo/cli status');
     return;
   }
 
-  const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
-  const config: CliConfig = {};
+  // Deployment type selection
+  const { deploymentType } = await inquirer.prompt<{ deploymentType: 'hosted' | 'self-hosted' }>([
+    {
+      type: 'list',
+      name: 'deploymentType',
+      message: 'Choose deployment type:',
+      choices: [
+        { name: 'Hosted (Mercury) — we handle infrastructure', value: 'hosted' },
+        { name: 'Self-hosted — you control everything', value: 'self-hosted' },
+      ],
+    },
+  ]);
 
-  log('consuelo init — interactive setup\n');
+  if (deploymentType === 'hosted') {
+    await handleHostedSetup();
+  } else {
+    await handleSelfHostedSetup();
+  }
 
-  config.twilioAccountSid = await ask(rl, 'twilio account sid: ');
-  config.twilioAuthToken = await ask(rl, 'twilio auth token: ');
-  config.twilioPhoneNumber = await ask(rl, 'twilio phone number (E.164): ');
+  printNextSteps(deploymentType);
+  printEnd();
+  } catch (err: unknown) {
+    captureError(err, { command: 'init' });
+    throw err;
+  }
+}
 
-  const provider = await ask(rl, 'llm provider (groq/openai) [groq]: ');
-  config.llmProvider = provider === 'openai' ? 'openai' : 'groq';
-  config.llmApiKey = await ask(rl, `${config.llmProvider} api key: `);
+async function handleHostedSetup(): Promise<void> {
+  const spin = spinner('Waiting for authentication...').start();
 
-  rl.close();
+  try {
+    const { apiKey, email } = await authenticateHosted();
+    spin.succeed(`Authenticated as ${email}`);
 
-  saveConfig(config);
-  log('\nconfig saved to ~/.consuelo/config.json');
+    generateEnv({ deploymentType: 'hosted', apiKey });
+    success('API key saved to .env');
+  } catch (err: unknown) {
+    spin.fail(err instanceof Error ? err.message : 'authentication failed');
+    captureError(err, { command: 'init' });
+    throw err;
+  }
+}
+
+async function handleSelfHostedSetup(): Promise<void> {
+  try {
+  // Database setup first
+  const { dbChoice } = await inquirer.prompt<{ dbChoice: 'docker' | 'connection' }>([
+    {
+      type: 'list',
+      name: 'dbChoice',
+      message: 'Database setup:',
+      choices: [
+        { name: 'Use Docker (recommended)', value: 'docker' },
+        { name: 'Provide connection string', value: 'connection' },
+      ],
+    },
+  ]);
+
+  let databaseUrl: string;
+  if (dbChoice === 'docker') {
+    databaseUrl = await provisionDockerPostgres();
+    success(`Database ready at ${databaseUrl.replace(/:[^:@]+@/, ':****@')}`);
+  } else {
+    const { url } = await inquirer.prompt<{ url: string }>([
+      {
+        type: 'input',
+        name: 'url',
+        message: 'Database URL (postgres://...):',
+        validate: (v) => v.startsWith('postgres') || 'Must be a postgres URL',
+      },
+    ]);
+    const valid = await validateConnectionString(url);
+    if (!valid) {
+      throw new Error('Invalid database connection string');
+    }
+    databaseUrl = url;
+  }
+
+  // Twilio + Groq credentials
+  const credentials = await inquirer.prompt<{
+    twilioAccountSid: string;
+    twilioAuthToken: string;
+    twilioPhoneNumber: string;
+    groqApiKey: string;
+  }>([
+    {
+      type: 'input',
+      name: 'twilioAccountSid',
+      message: 'Twilio Account SID:',
+      validate: (v) => v.startsWith('AC') || 'Must start with AC',
+    },
+    {
+      type: 'password',
+      name: 'twilioAuthToken',
+      message: 'Twilio Auth Token:',
+      mask: '*',
+    },
+    {
+      type: 'input',
+      name: 'twilioPhoneNumber',
+      message: 'Twilio Phone Number (E.164):',
+      validate: (v) => /^\+\d{10,15}$/.test(v) || 'Must be E.164 format (+1234567890)',
+    },
+    {
+      type: 'password',
+      name: 'groqApiKey',
+      message: 'Groq API Key:',
+      mask: '*',
+      validate: (v) => v.startsWith('gsk_') || 'Must start with gsk_',
+    },
+  ]);
+
+  // Validate credentials
+  const spin = spinner('Validating credentials...').start();
+
+  const twilioValid = await validateTwilio(credentials.twilioAccountSid, credentials.twilioAuthToken);
+  if (!twilioValid) {
+    spin.fail('Invalid Twilio credentials');
+    throw new Error('Check your Account SID and Auth Token at https://console.twilio.com');
+  }
+  spin.text = 'Twilio ✓ Validating Groq...';
+
+  const groqValid = await validateGroq(credentials.groqApiKey);
+  if (!groqValid) {
+    spin.fail('Invalid Groq API key');
+    throw new Error('Get your API key at https://console.groq.com');
+  }
+  spin.succeed('All credentials validated');
+
+  generateEnv({ deploymentType: 'self-hosted', databaseUrl, ...credentials });
+  saveConfig({
+    twilioAccountSid: credentials.twilioAccountSid,
+    twilioAuthToken: credentials.twilioAuthToken,
+    twilioPhoneNumber: credentials.twilioPhoneNumber,
+    llmProvider: 'groq',
+    llmApiKey: credentials.groqApiKey,
+  });
+  success('Configuration saved to .env');
+
+  // Optional: Local Whisper STT
+  const { setupStt } = await inquirer.prompt<{ setupStt: boolean }>([
+    {
+      type: 'confirm',
+      name: 'setupStt',
+      message: 'Would you like local speech-to-text? (optional, ~75MB download)',
+      default: false,
+    },
+  ]);
+
+  if (setupStt) {
+    const { modelSize } = await inquirer.prompt<{ modelSize: WhisperModelSize }>([
+      {
+        type: 'list',
+        name: 'modelSize',
+        message: 'Choose model size:',
+        choices: [
+          { name: 'tiny (~75MB) - fastest, good for voice commands', value: 'tiny' },
+          { name: 'base (~150MB) - better accuracy', value: 'base' },
+        ],
+      },
+    ]);
+    await setupWhisper(modelSize);
+  }
+
+  // Generate docker-compose.yml and .env.example
+  generateDockerCompose();
+  success('Docker files generated');
+  } catch (err: unknown) {
+    captureError(err, { command: 'init' });
+    throw err;
+  }
+}
+
+function printNextSteps(deploymentType: 'hosted' | 'self-hosted'): void {
+  logger.info('\n' + '─'.repeat(50) + '\n');
+  logger.info('Next steps:\n');
+  if (deploymentType === 'hosted') {
+    logger.info('  1. Run: npx @consuelo/cli status');
+    logger.info('  2. Start building: https://opensaas.dev/docs');
+  } else {
+    logger.info('  1. Run: docker-compose up');
+    logger.info('  2. Open: http://localhost:3000');
+    logger.info('  3. Docs: https://opensaas.dev/docs');
+  }
+  logger.info('');
 }

@@ -1,6 +1,7 @@
 {
   "name": "consuelo-sdk",
   "private": true,
+  "type": "module",
   "workspaces": [
     "packages/*",
     "apps/*"
@@ -8,16 +9,22 @@
   "scripts": {
     "build": "turbo build",
     "dev": "turbo dev",
-    "lint": "turbo lint",
+    "lint": "eslint packages/*/src/**/*.ts",
+    "review": "bash scripts/code-review.sh",
     "clean": "turbo clean",
-    "typecheck": "turbo typecheck"
+    "typecheck": "turbo typecheck",
+    "prepare": "husky"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@types/node": "^25.2.2",
+    "eslint": "^10.0.0",
+    "husky": "^9.1.7",
     "openai": "^6.21.0",
     "turbo": "^2",
     "twilio": "^5.12.1",
-    "typescript": "5.7"
+    "typescript": "5.7",
+    "typescript-eslint": "^8.55.0"
   },
   "packageManager": "npm@10.9.2",
   "engines": {

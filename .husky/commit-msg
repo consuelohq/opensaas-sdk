@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# commit-msg: enforce conventional commit format
+# format: type(scope): description
+# types: feat, fix, refactor, docs, test, chore
+# scopes: cli, api, dialer, coaching, contacts, analytics, sdk, metering, workspace
+
+MSG=$(cat "$1")
+PATTERN='^(feat|fix|refactor|docs|test|chore)(\((cli|api|dialer|coaching|contacts|analytics|sdk|metering|workspace|logger|review)\))?: .+'
+
+if ! echo "$MSG" | grep -qE "$PATTERN"; then
+  echo ""
+  echo "  ❌ commit message doesn't match conventional format"
+  echo ""
+  echo "  expected: type(scope): description"
+  echo "  types:    feat, fix, refactor, docs, test, chore"
+  echo "  scopes:   cli, api, dialer, coaching, contacts, analytics, sdk, metering, workspace, logger"
+  echo ""
+  echo "  examples:"
+  echo "    feat(cli): add --json flag to status command"
+  echo "    fix(api): handle missing auth header gracefully"
+  echo "    chore: update dependencies"
+  echo ""
+  exit 1
+fi

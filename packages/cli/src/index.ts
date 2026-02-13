@@ -1,66 +1,85 @@
 #!/usr/bin/env node
 
+import { Command } from 'commander';
+import { createLogger } from '@consuelo/logger';
 import { initCommand } from './commands/init.js';
 import { callCommand } from './commands/call.js';
 import { coachCommand } from './commands/coach.js';
 import { contactsCommand } from './commands/contacts.js';
 import { analyticsCommand } from './commands/analytics.js';
 import { statusCommand } from './commands/status.js';
-import './output.js'; // ensure global types are loaded
+import { initSentry, captureError } from './sentry.js';
+import './output.js';
 
-const args = process.argv.slice(2);
-const flags = new Set(args.filter((a) => a.startsWith('--')));
-const positional = args.filter((a) => !a.startsWith('--'));
+const logger = createLogger('CLI');
+const program = new Command();
 
-if (flags.has('--json')) globalThis.__consuelo_json = true;
-if (flags.has('--quiet')) globalThis.__consuelo_quiet = true;
+initSentry();
 
-const command = positional[0];
+program
+  .name('consuelo')
+  .description('AI-powered sales toolkit')
+  .version('0.0.1')
+  .option('--json', 'machine-readable output')
+  .option('--quiet', 'suppress output')
+  .option('--no-telemetry', 'disable error reporting')
+  .hook('preAction', (_thisCommand, actionCommand) => {
+    const opts = actionCommand.optsWithGlobals();
+    if (opts.json) globalThis.__consuelo_json = true;
+    if (opts.quiet) globalThis.__consuelo_quiet = true;
+  });
 
-async function main() {
-  switch (command) {
-    case 'init':
-      await initCommand({ managed: flags.has('--managed') });
-      break;
-    case 'call':
-      await callCommand(positional[1] ?? '');
-      break;
-    case 'coach':
-      await coachCommand({ transcript: flagValue('--transcript') });
-      break;
-    case 'contacts':
-      await contactsCommand(positional[1] ?? 'list', positional.slice(2));
-      break;
-    case 'analytics':
-      await analyticsCommand(positional[1] ?? '');
-      break;
-    case 'status':
-      await statusCommand();
-      break;
-    default:
-      console.log(`consuelo — AI-powered sales toolkit
+program
+  .command('init')
+  .description('interactive setup wizard')
+  .option('--managed', 'use hosted infrastructure')
+  .action(async (opts) => {
+    await initCommand({ managed: opts.managed });
+  });
 
-commands:
-  init                    interactive setup
-  call <number>           make a call with AI coaching
-  coach --transcript <f>  analyze a transcript
-  contacts <action>       manage contacts (list|add|import)
-  analytics <callSid>     get call analytics
-  status                  show config and account status
+program
+  .command('call')
+  .description('make a call with AI coaching')
+  .argument('<number>', 'phone number to call')
+  .action(async (number) => {
+    await callCommand(number);
+  });
 
-flags:
-  --json                  machine-readable output
-  --quiet                 suppress output
-  --managed               use hosted infrastructure`);
-  }
-}
+program
+  .command('coach')
+  .description('analyze a call transcript')
+  .option('--transcript <file>', 'path to transcript file')
+  .action(async (opts) => {
+    await coachCommand({ transcript: opts.transcript });
+  });
 
-function flagValue(flag: string): string | undefined {
-  const idx = args.indexOf(flag);
-  return idx >= 0 ? args[idx + 1] : undefined;
-}
+program
+  .command('contacts')
+  .description('manage contacts (list|add|import)')
+  .argument('[action]', 'action to perform', 'list')
+  .argument('[args...]', 'additional arguments')
+  .action(async (action, args) => {
+    await contactsCommand(action, args);
+  });
 
-main().catch((err) => {
-  console.error(`error: ${err.message}`);
+program
+  .command('analytics')
+  .description('get call analytics')
+  .argument('[callSid]', 'call SID to tag results with', '')
+  .option('--transcript <file>', 'path to transcript file')
+  .action(async (callSid, opts) => {
+    await analyticsCommand(callSid, { transcript: opts.transcript });
+  });
+
+program
+  .command('status')
+  .description('show config and account status')
+  .action(async () => {
+    await statusCommand();
+  });
+
+program.parseAsync().catch((err) => {
+  captureError(err, { command: process.argv[2] ?? 'unknown' });
+  logger.error(err.message);
   process.exit(1);
 });

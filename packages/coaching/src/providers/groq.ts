@@ -25,37 +25,52 @@ export class GroqProvider implements CoachingProvider {
   }
 
   private async getClient() {
-    if (!this.client) {
-      const { default: OpenAI } = await import('openai');
-      this.client = new OpenAI({ apiKey: this.config.apiKey, baseURL: this.config.baseUrl });
+    try {
+      if (!this.client) {
+        const { default: OpenAI } = await import('openai');
+        this.client = new OpenAI({ apiKey: this.config.apiKey, baseURL: this.config.baseUrl });
+      }
+      return this.client;
+    } catch (err: unknown) {
+      this.client = null;
+      throw err;
     }
-    return this.client;
   }
 
   async coach(prompt: string): Promise<SalesCoaching> {
-    const client = await this.getClient();
-    const res = await client.chat.completions.create({
-      model: this.config.model!,
-      messages: [{ role: 'user', content: prompt }],
-      temperature: this.config.temperature,
-      max_tokens: this.config.maxTokens,
-      response_format: { type: 'json_object' },
-    });
-    return JSON.parse(res.choices[0].message.content ?? '{}') as SalesCoaching;
+    try {
+      const client = await this.getClient();
+      const res = await client.chat.completions.create({
+        model: this.config.model!,
+        messages: [{ role: 'user', content: prompt }],
+        temperature: this.config.temperature,
+        max_tokens: this.config.maxTokens,
+        response_format: { type: 'json_object' },
+      });
+      return JSON.parse(res.choices[0].message.content ?? '{}') as SalesCoaching;
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'coaching failed';
+      throw new Error(`Groq coaching error: ${msg}`, { cause: err });
+    }
   }
 
   async analyze(transcript: string, meta: { callSid: string; userId: string; phoneNumber: string }): Promise<CallAnalytics> {
-    const client = await this.getClient();
-    const prompt = buildAnalyticsPrompt(transcript);
-    const res = await client.chat.completions.create({
-      model: this.config.model!,
-      messages: [{ role: 'user', content: prompt }],
-      temperature: 0.3,
-      max_tokens: 1500,
-      response_format: { type: 'json_object' },
-    });
-    const data = JSON.parse(res.choices[0].message.content ?? '{}');
-    return { ...data, call_sid: meta.callSid, user_id: meta.userId, phone_number: meta.phoneNumber, generated_at: new Date().toISOString() };
+    try {
+      const client = await this.getClient();
+      const prompt = buildAnalyticsPrompt(transcript);
+      const res = await client.chat.completions.create({
+        model: this.config.model!,
+        messages: [{ role: 'user', content: prompt }],
+        temperature: 0.3,
+        max_tokens: 1500,
+        response_format: { type: 'json_object' },
+      });
+      const data = JSON.parse(res.choices[0].message.content ?? '{}');
+      return { ...data, call_sid: meta.callSid, user_id: meta.userId, phone_number: meta.phoneNumber, generated_at: new Date().toISOString() };
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'analysis failed';
+      throw new Error(`Groq analysis error: ${msg}`, { cause: err });
+    }
   }
 }
 

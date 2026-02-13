@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# pre-push: run code review checks
+./scripts/code-review.sh

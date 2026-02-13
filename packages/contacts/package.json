@@ -1,7 +1,8 @@
 {
   "name": "@consuelo/contacts",
   "version": "0.0.1",
-  "description": "Contact CRUD, queue management, and CSV import",
+  "description": "Contact CRUD, queue management, and AI document import",
+  "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "scripts": {
@@ -13,5 +14,16 @@
   "license": "MIT",
   "publishConfig": {
     "access": "public"
+  },
+  "peerDependencies": {
+    "groq-sdk": ">=0.37.0"
+  },
+  "peerDependenciesMeta": {
+    "groq-sdk": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "groq-sdk": "^0.37.0"
   }
 }

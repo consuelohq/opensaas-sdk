@@ -1,11 +1,17 @@
-import * as Sentry from '@sentry/node';
 import { loadConfig } from './config.js';
 
+let Sentry: typeof import('@sentry/node') | null = null;
 let initialized = false;
 
-export function initSentry(): void {
+export async function initSentry(): Promise<void> {
   const dsn = process.env.SENTRY_DSN;
   if (!dsn || process.argv.includes('--no-telemetry')) return;
+
+  try {
+    Sentry = await import('@sentry/node');
+  } catch {
+    return;
+  }
 
   Sentry.init({
     dsn,
@@ -35,7 +41,7 @@ export function initSentry(): void {
 }
 
 export function captureError(err: unknown, context?: { command?: string; category?: string }): void {
-  if (!initialized) return;
+  if (!initialized || !Sentry) return;
   Sentry.captureException(err, {
     tags: {
       command: context?.command ?? 'unknown',

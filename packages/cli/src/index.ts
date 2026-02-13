@@ -14,7 +14,7 @@ import './output.js';
 const logger = createLogger('CLI');
 const program = new Command();
 
-initSentry();
+await initSentry();
 
 program
   .name('consuelo')

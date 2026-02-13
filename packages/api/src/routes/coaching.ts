@@ -29,8 +29,13 @@ export function coachingRoutes(): RouteDefinition[] {
           return;
         }
 
-        const result = await coach.coach(body.messages, { contextChunks: body.contextChunks });
-        res.status(200).json(result);
+        try {
+          const result = await coach.coach(body.messages, { contextChunks: body.contextChunks });
+          res.status(200).json(result);
+        } catch (err: unknown) {
+          const message = err instanceof Error ? err.message : 'Unknown error';
+          res.status(500).json({ error: { code: 'COACHING_FAILED', message } });
+        }
       }),
     },
     {
@@ -43,12 +48,17 @@ export function coachingRoutes(): RouteDefinition[] {
           return;
         }
 
-        const result = await coach.analyzeCall(body.messages, {
-          callSid: body.callSid,
-          userId: req.apiKeyContext?.userId,
-          phoneNumber: body.phoneNumber,
-        });
-        res.status(200).json(result);
+        try {
+          const result = await coach.analyzeCall(body.messages, {
+            callSid: body.callSid,
+            userId: req.apiKeyContext?.userId,
+            phoneNumber: body.phoneNumber,
+          });
+          res.status(200).json(result);
+        } catch (err: unknown) {
+          const message = err instanceof Error ? err.message : 'Unknown error';
+          res.status(500).json({ error: { code: 'ANALYSIS_FAILED', message } });
+        }
       }),
     },
   ];

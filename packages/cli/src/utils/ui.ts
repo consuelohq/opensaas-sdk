@@ -24,12 +24,17 @@ export function printBanner(steps?: string[]): void {
   console.log(`${chalk.dim('│')}`);
 }
 
+export function stepComplete(label: string): void {
+  // eslint-disable-next-line no-console
+  console.log(`${chalk.dim('│')}  ${chalk.white('●')}  ${chalk.white(label)}`);
+}
+
 export function printEnd(): void {
   outro(chalk.white('win the day!'));
 }
 
 export function spinner(text: string): Ora {
-  return ora({ text, color: 'cyan' });
+  return ora({ text, color: 'white' });
 }
 
 export function success(msg: string): void {

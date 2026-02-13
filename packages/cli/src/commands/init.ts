@@ -1,5 +1,5 @@
 import { select, text, password, confirm, isCancel, cancel, log } from '@clack/prompts';
-import { printBanner, printEnd, spinner, success } from '../utils/ui.js';
+import { printBanner, printEnd, spinner, success, stepComplete } from '../utils/ui.js';
 import { saveConfig } from '../config.js';
 import { captureError } from '../sentry.js';
 import { validateTwilio, validateGroq } from '../validators/index.js';
@@ -11,7 +11,7 @@ import { setupWhisper } from '../provisioning/whisper.js';
 
 export async function initCommand(opts: { managed?: boolean }): Promise<void> {
   try {
-    printBanner(['deployment', 'database', 'credentials', 'speech-to-text']);
+    printBanner(['deployment', 'database', 'credentials', 'speech-to-text (optional)']);
 
     if (opts.managed) {
       generateEnv({ deploymentType: 'hosted' });
@@ -81,8 +81,9 @@ async function handleSelfHostedSetup(): Promise<void> {
 
     let databaseUrl: string;
     if (dbChoice === 'docker') {
+      const spin = spinner('provisioning postgres...').start();
       databaseUrl = await provisionDockerPostgres();
-      success(`database ready at ${databaseUrl.replace(/:[^:@]+@/, ':****@')}`);
+      spin.succeed(`database ready at ${databaseUrl.replace(/:[^:@]+@/, ':****@')}`);
     } else {
       const url = await text({
         message: 'database url',
@@ -105,8 +106,12 @@ async function handleSelfHostedSetup(): Promise<void> {
       databaseUrl = url;
     }
 
+    stepComplete('deployment');
+    stepComplete('database');
+
     const twilioAccountSid = await text({
       message: 'twilio account sid',
+      placeholder: 'https://console.twilio.com',
       validate: (v) => {
         if (!v || !v.startsWith('AC')) return 'must start with AC';
         return undefined;
@@ -142,7 +147,7 @@ async function handleSelfHostedSetup(): Promise<void> {
     }
 
     const groqApiKey = await password({
-      message: 'groq api key',
+      message: 'groq api key (https://console.groq.com)',
       validate: (v) => {
         if (!v || !v.startsWith('gsk_')) return 'must start with gsk_';
         return undefined;
@@ -170,6 +175,8 @@ async function handleSelfHostedSetup(): Promise<void> {
     }
     spin.succeed('all credentials validated');
 
+    stepComplete('credentials');
+
     saveConfig({
       twilioAccountSid,
       twilioAuthToken,
@@ -194,9 +201,13 @@ async function handleSelfHostedSetup(): Promise<void> {
       });
 
       if (!isCancel(modelSize)) {
+        const sttSpin = spinner('downloading whisper model...').start();
         whisperModelPath = await setupWhisper(modelSize);
+        sttSpin.succeed('speech-to-text ready');
       }
     }
+
+    stepComplete('speech-to-text (optional)');
 
     generateEnv({
       deploymentType: 'self-hosted',

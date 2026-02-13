@@ -34,9 +34,9 @@ export async function provisionDockerPostgres(): Promise<string> {
   }
   execSync(
     `docker run -d --name ${CONTAINER_NAME} ` +
-    `-e POSTGRES_USER=opensaas -e POSTGRES_PASSWORD=${password} -e POSTGRES_DB=opensaas ` +
+    `-e POSTGRES_USER=opensaas -e POSTGRES_PASSWORD -e POSTGRES_DB=opensaas ` +
     `-p ${POSTGRES_PORT}:5432 -v opensaas-postgres-data:/var/lib/postgresql/data ${POSTGRES_IMAGE}`,
-    { stdio: 'ignore' }
+    { stdio: 'ignore', env: { ...process.env, POSTGRES_PASSWORD: password } }
   );
   spin.succeed(`Container ${CONTAINER_NAME} running`);
 
@@ -59,18 +59,11 @@ async function waitForPostgres(maxAttempts = 30): Promise<void> {
   throw new Error('Database failed to start');
 }
 
-export async function validateConnectionString(url: string): Promise<boolean> {
-  const spin = ora('Validating connection string...').start();
+export function validateConnectionStringFormat(url: string): boolean {
   try {
     const parsed = new URL(url);
-    if (parsed.protocol !== 'postgres:' && parsed.protocol !== 'postgresql:') {
-      spin.fail('Invalid connection string format — must start with postgres:// or postgresql://');
-      return false;
-    }
-    spin.succeed('Connection string format valid');
-    return true;
+    return parsed.protocol === 'postgres:' || parsed.protocol === 'postgresql:';
   } catch {
-    spin.fail('Invalid connection string format');
     return false;
   }
 }

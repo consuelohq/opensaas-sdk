@@ -7,7 +7,7 @@ import { validateTwilio, validateGroq } from '../validators/index.js';
 import { generateEnv } from '../generators/env.js';
 import { generateDockerCompose } from '../generators/docker.js';
 import { authenticateHosted } from '../auth.js';
-import { provisionDockerPostgres, validateConnectionString } from '../provisioning/database.js';
+import { provisionDockerPostgres, validateConnectionStringFormat } from '../provisioning/database.js';
 import { setupWhisper, type WhisperModelSize } from '../provisioning/whisper.js';
 
 const logger = createLogger('CLI:Init');
@@ -95,7 +95,7 @@ async function handleSelfHostedSetup(): Promise<void> {
         validate: (v) => v.startsWith('postgres') || 'Must be a postgres URL',
       },
     ]);
-    const valid = await validateConnectionString(url);
+    const valid = validateConnectionStringFormat(url);
     if (!valid) {
       throw new Error('Invalid database connection string');
     }
